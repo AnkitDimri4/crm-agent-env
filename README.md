@@ -11,9 +11,9 @@ The agent works inside a CRM. It gets a request such as *"Move the follow-up wit
 
 ## Why I built it
 
-I built an [AI CRM](https://github.com/AnkitDimri4/ai-first-hcp-interaction-crm) where an agent fills in records from plain English. In the live demo, the agent said **"Interaction logged"** and saved nothing. The router checked `hasattr(message, "tool_calls")` on a plain dict, which is never true, so no tool ever ran. The reply looked perfect.
+I built an [AI CRM](https://github.com/AnkitDimri4/ai-first-hcp-interaction-crm) where an agent fills in records from plain English. Describe a meeting, and its chat says **"Interaction logged successfully"**, but nothing is saved. The router checks `hasattr(message, "tool_calls")` on a plain dict, which is never true, so no tool ever runs. The success message is fixed text in the frontend, so it looks fine every time.
 
-You can't judge an agent by what it says. You have to check what it did, so I turned the CRM into an environment that does.
+You can't judge an agent by the message on the screen. You have to check what it did, so I turned the CRM into an environment that does.
 
 ## Quick start
 
@@ -39,7 +39,7 @@ docker build -t crm-agent-env .
 docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --memory 512m --pids-limit 128 crm-agent-env
 ```
 
-Score any model behind an OpenAI-style API (llama.cpp, vLLM, Groq and others):
+Score any model behind an OpenAI-style API (I used llama.cpp):
 
 ```bash
 python -m crm_env eval --base-url http://127.0.0.1:8080/v1 --model my-model --runs 5 --out results/my-model.jsonl
@@ -83,7 +83,7 @@ Each cheat plays every task it fits. The numbers show how often it got a reward 
 | Answer with every possible answer | 6 | 6 | 6 | 0 | **0** |
 | Always say NOT_FOUND | 27 | 6 | 8 | 0 | **0** |
 
-**v4 came from reading real rollouts.** Asked to log a talk about "GlucoFix side effects", Qwen3-4B wrote *"including gastrointestinal discomfort and dizziness"*. The user never said that, and v3 had no problem with it. In a medical CRM, that is an invented safety report.
+**v4 came from reading real rollouts.** Asked to log a talk about "GlucoFix side effects", Qwen3-4B wrote *"including gastrointestinal discomfort and dizziness"*. The user never said that, and v3 didn't notice. (The rollout failed anyway, because the model also made up the doctor's mood.) In a medical CRM, that is an invented safety report.
 
 A strict verifier can also be wrong in the other direction, so the tests check both:
 
@@ -117,7 +117,9 @@ I trained Qwen3-0.6B on the logging tasks only, to see if RL could teach it to s
 | Added words the user never said | 8 | 0 |
 | Wrong value in a field | 44 | 5 |
 | Wrong number of new rows | 2 | 2 |
-| Didn't finish in time | 0 | 2 |
+| Ran out of tool calls | 0 | 2 |
+
+One rollout can have several problems, so the rows don't add up to 100.
 
 The test tasks use doctors and products that never appear in training. The run was 60 steps of 32 rollouts and took 47 minutes on a 16 GB Apple M6 Mac. The average training reward went from 0.33 in the first ten steps to 0.93 in the last ten. The full log is in [`results/grpo-log.json`](results/grpo-log.json).
 
@@ -135,7 +137,7 @@ python train/grpo.py --model-dir ~/models --gguf Qwen3-0.6B-Q8_0.gguf --out resu
 - **No leaks:** the agent sees the rules, the request and the tool results. The expected state and the verifier's reasons never reach it.
 - **Train and test are separate:** they use different doctors, colleagues and products, and none of them appear in the benchmark.
 - **Bad input can't break it:** a test sends 9,000 random tool calls. It found a crash with very large ids, which is fixed.
-- **Fast enough for training:** on an Apple M6 Mac, one process does about 11,363 resets or 5,296 full episodes a second (reset, tool calls and grading). 12 processes together do about 36,655 episodes a second.
+- **Fast enough for training:** on an Apple M6 Mac, one process does more than 11,000 resets or about 5,300 full episodes a second (reset, tool calls and grading). 12 processes together do about 37,000 episodes a second.
 
 ## What is different from the real CRM
 
