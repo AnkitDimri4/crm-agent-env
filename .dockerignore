@@ -1,0 +1,6 @@
+*
+!requirements-dev.txt
+!pyproject.toml
+!crm_env
+!tests
+**/__pycache__

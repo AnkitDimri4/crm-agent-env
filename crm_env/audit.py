@@ -1,0 +1,62 @@
+"""Check saved rollouts again, without the model.
+
+Each one is replayed from its log in a new database. It must end in the same state with the same
+grades, which proves the log is complete and the environment is deterministic. Then the verifiers
+are compared: a rollout that v2 rewards and v4 rejects is reward a weaker check would have given
+for wrong work.
+"""
+
+import json
+from collections import Counter
+
+from .env import CRMEnv
+from .generate import find_task
+from .verifiers import BEST, VERIFIERS
+
+
+def load(path):
+    with open(path) as file:
+        return [json.loads(line) for line in file]
+
+
+def replay(record):
+    env = CRMEnv()
+    env.reset(find_task(record["task"]))
+    for call in record["calls"]:
+        env.call_tool(call["tool"], call["args"])
+    env.out_of_calls = record["out_of_calls"]
+    return env.finish(record["final"])
+
+
+def audit(records):
+    grades = [replay(r) for r in records]
+    kinds = {}
+    for record, grade in zip(records, grades):
+        kinds.setdefault(record["kind"], []).append(grade.reward)
+    return {
+        "rollouts": len(records),
+        "replay_mismatches": [r["task"] for r, g in zip(records, grades) if (g.state, g.by_verifier) != (r["state"], r["by_verifier"])],
+        "passed": {v: sum(g.by_verifier[v] for g in grades) for v in VERIFIERS},
+        "by_kind": {k: (int(sum(v)), len(v)) for k, v in kinds.items()},
+        "false_rewards": {
+            v: [r["task"] for r, g in zip(records, grades) if g.by_verifier[v] and not g.reward] for v in VERIFIERS if v != BEST
+        },
+        "problems": Counter(name_problem(p) for g in grades for p in g.problems),
+    }
+
+
+def name_problem(problem):
+    """Fold similar problems together, so the most common failure is easy to see."""
+    for words, label in (
+        ("words the user never said", "made up text"),
+        ("user never said", "made up a detail the user never gave"),
+        ("shouldn't be", "changed something it shouldn't"),
+        ("new rows, expected", "wrong number of new rows"),
+        ("without reading", "answered without reading the CRM"),
+        ("ANSWER lines", "no ANSWER line"),
+        ("answer is", "wrong answer"),
+        ("ran out", "ran out of tool calls"),
+    ):
+        if words in problem:
+            return label
+    return "wrong value in a field"

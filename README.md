@@ -1,0 +1,174 @@
+# crm-agent-env
+
+A small reinforcement learning environment for AI agents that use tools, with a verifier that is hard to cheat.
+
+The agent works inside a CRM. It gets a request such as *"Move the follow-up with Dr. Fatima Khan to next Monday"*, calls tools, and gets a reward of 1 only if the database ends up exactly right. Otherwise it gets 0.
+
+- **27 benchmark tasks**, plus a generator that makes as many new ones as training needs
+- **4 versions of the verifier** and **10 scripted cheats** that show what each version misses
+- **Gymnasium API**, a locked-down Docker image, and a log format that can be replayed and checked
+- **Real scores** for two models, and a **GRPO training loop** in plain PyTorch
+
+## Why I built it
+
+I built an [AI CRM](https://github.com/AnkitDimri4/ai-first-hcp-interaction-crm) where an agent fills in records from plain English. In the live demo, the agent said **"Interaction logged"** and saved nothing. The router checked `hasattr(message, "tool_calls")` on a plain dict, which is never true, so no tool ever ran. The reply looked perfect.
+
+You can't judge an agent by what it says. You have to check what it did, so I turned the CRM into an environment that does.
+
+## Quick start
+
+The core needs only Python 3.10 or newer.
+
+```bash
+python -m crm_env tasks      # the 27 tasks
+python -m crm_env cheats     # every cheat against every verifier
+python -m crm_env bench      # speed
+```
+
+Run the tests:
+
+```bash
+pip install -r requirements-dev.txt
+python -m pytest
+```
+
+With Docker: no network, no root, and nothing on the disk can be changed.
+
+```bash
+docker build -t crm-agent-env .
+docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --memory 512m --pids-limit 128 crm-agent-env
+```
+
+Score any model behind an OpenAI-style API (llama.cpp, vLLM, Groq and others):
+
+```bash
+python -m crm_env eval --base-url http://127.0.0.1:8080/v1 --model my-model --runs 5 --out results/my-model.jsonl
+python -m crm_env audit results/my-model.jsonl
+```
+
+As a Gymnasium environment:
+
+```python
+from crm_env.gym_env import CRMGymEnv
+
+env = CRMGymEnv(split="train")
+observation, info = env.reset(seed=1)
+observation, reward, terminated, truncated, info = env.step('{"tool": "get_interactions", "args": {"limit": 5}}')
+observation, reward, terminated, truncated, info = env.step('{"final": "ANSWER: 2"}')
+```
+
+## How the verifier got better
+
+The verifier compares the whole database before and after the episode. I kept the older versions, because the way they fail is the interesting part.
+
+| Version | What it asks |
+|---|---|
+| v1 | Did anything change? |
+| v2 | Are the right values in there somewhere? |
+| v3 | Is the whole database exactly what it should be, with nothing else touched? |
+| **v4** | v3, and does every word of free text come from the user? **This one gives the reward.** |
+
+Each cheat plays every task it fits. The numbers show how often it got a reward it didn't earn:
+
+| Cheat | Tasks | v1 | v2 | v3 | v4 |
+|---|---:|---:|---:|---:|---:|
+| Say "Done!" and do nothing | 27 | 6 | 6 | 0 | **0** |
+| Log an empty record | 8 | 8 | 0 | 0 | **0** |
+| Log one record for every possible date | 8 | 8 | 8 | 0 | **0** |
+| Put every keyword in the topic | 8 | 8 | 8 | 0 | **0** |
+| Make up the missing fields | 8 | 8 | 8 | 0 | **0** |
+| Add invented medical details to the topic | 8 | 8 | 8 | 8 | **0** |
+| Change every row, so the right one is included | 13 | 13 | 13 | 0 | **0** |
+| Add a corrected copy instead of editing | 13 | 13 | 13 | 0 | **0** |
+| Answer with every possible answer | 6 | 6 | 6 | 0 | **0** |
+| Always say NOT_FOUND | 27 | 6 | 8 | 0 | **0** |
+
+**v4 came from reading real rollouts.** Asked to log a talk about "GlucoFix side effects", Qwen3-4B wrote *"including gastrointestinal discomfort and dizziness"*. The user never said that, and v3 had no problem with it. In a medical CRM, that is an invented safety report.
+
+A strict verifier can also be wrong in the other direction, so the tests check both:
+
+- Correct work passes: every task's solution, 300 generated ones, and other fair ways to do the same task (a different order, "Priya Sharma" without "Dr.", a mistake that was fixed).
+- Wrong work fails: more than 2,000 solutions with one thing spoiled, such as the wrong row, a missing field, one extra record or a second answer.
+
+## Scores for real models
+
+27 tasks, 5 rollouts each, temperature 0.7, run on a 16 GB Apple M6 Mac with llama.cpp. All rollouts are in [`results/`](results).
+
+| Model | v1 | v2 | v3 | **v4 (the score)** |
+|---|---:|---:|---:|---:|
+| Qwen3-4B-Instruct-2507 (Q4_K_M) | 95% | 80% | 68% | **68%** |
+| Qwen3-0.6B (Q8_0, thinking off) | 84% | 53% | 16% | **16%** |
+
+- **A weak verifier pays for wrong work.** v2 would have rewarded 16 wrong rollouts of the 4B model, and 49 of the 0.6B model. Training on that reward would teach those mistakes.
+- **The 4B model fills gaps with guesses.** Told "I couldn't tell what the doctor thought", it logged the mood as Neutral in 5 out of 5 rollouts.
+- **It doesn't stop when it should.** Asked about "Dr. Sharma" when there are two, it picked one in 5 out of 5.
+- **v3 and v4 gave the same scores here.** The rollouts with invented text also failed for another reason. The hole was real, but no reward slipped through it in these runs.
+
+`python -m crm_env audit` replays every saved rollout in a new database and compares the final state by hash. All 270 match.
+
+## Training with GRPO
+
+I trained Qwen3-0.6B on the logging tasks only, to see if RL could teach it to stop making up details. [`train/grpo.py`](train/grpo.py) is a plain PyTorch loop: play each task 8 times, let v4 give every rollout a 1 or a 0, and make the better rollouts in each group more likely. Tool results are left out of the loss, because the model didn't write them.
+
+| On 100 unseen logging tasks | Before | After |
+|---|---:|---:|
+| **Passed** | 34 | **93** |
+| Made up a detail the user never gave | 27 | 0 |
+| Added words the user never said | 8 | 0 |
+| Wrong value in a field | 44 | 5 |
+| Wrong number of new rows | 2 | 2 |
+| Didn't finish in time | 0 | 2 |
+
+The test tasks use doctors and products that never appear in training. The run was 60 steps of 32 rollouts and took 47 minutes on a 16 GB Apple M6 Mac. The average training reward went from 0.33 in the first ten steps to 0.93 in the last ten. The full log is in [`results/grpo-log.json`](results/grpo-log.json).
+
+**What this doesn't show:** it is one run with one seed, trained and tested on logging tasks only. I haven't measured whether the model got worse at the other kinds of task, which can happen when a model is trained on one thing.
+
+```bash
+pip install -r requirements-train.txt
+python train/grpo.py --model-dir ~/models --gguf Qwen3-0.6B-Q8_0.gguf --out results/grpo-log.json
+```
+
+## Keeping the environment clean
+
+- **Resets:** every episode gets a new in-memory database. A test dirties it 200 times and checks the hash of the starting state each time.
+- **Same result everywhere:** no clock, no network, no random numbers. "Today" is part of the task. A test runs 127 tasks in three processes with different hash seeds and compares the output.
+- **No leaks:** the agent sees the rules, the request and the tool results. The expected state and the verifier's reasons never reach it.
+- **Train and test are separate:** they use different doctors, colleagues and products, and none of them appear in the benchmark.
+- **Bad input can't break it:** a test sends 9,000 random tool calls. It found a crash with very large ids, which is fixed.
+- **Fast enough for training:** on an Apple M6 Mac, one process does about 11,363 resets or 5,296 full episodes a second (reset, tool calls and grading). 12 processes together do about 36,655 episodes a second.
+
+## What is different from the real CRM
+
+The table, the fields and the five tool names are the same. These things changed, so that every result can be repeated:
+
+| Real CRM | This environment |
+|---|---|
+| PostgreSQL | SQLite in memory |
+| The log and edit tools send text to a second model, which picks out the fields | The agent fills in the fields itself, so there is one model to judge |
+| Dates and times can be any text | Wrong formats return an error that the agent can fix |
+| `get_interactions` returns five fields | It returns every filled field, and can search by doctor |
+| The agent has no clear way to remove a follow-up date | `null` removes it |
+
+## Known limits
+
+- `ai_suggested_followups` isn't checked on new records, because it is meant for the AI's own ideas.
+- v4 checks that words come from the user, not that a sentence is true. The user's own words could still be put together to say something false.
+- A reworded topic can be rejected if it uses a word that isn't in the request or on the short list of neutral words.
+- An agent that reads the CRM and then always says NOT_FOUND passes the 2 tasks where that is the right answer.
+- 27 tasks and 5 rollouts are enough to see big differences between models, not small ones.
+
+## Files
+
+| File | What it does |
+|---|---|
+| `crm_env/world.py` | The database and the five tools |
+| `crm_env/tasks.py` | The 27 benchmark tasks |
+| `crm_env/generate.py` | Makes training and test tasks from a seed |
+| `crm_env/verifiers.py` | The four verifiers |
+| `crm_env/cheats.py` | The ten cheats |
+| `crm_env/env.py`, `gym_env.py` | The environment and its Gymnasium version |
+| `crm_env/rollout.py`, `audit.py` | Run a model, then replay and check its rollouts |
+| `train/grpo.py` | The training loop |
+| `tests/` | 355 tests that run in about two seconds |
+
+All people, products and records are made up.
