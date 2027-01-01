@@ -9,7 +9,7 @@ The agent works inside a CRM. It gets a request such as *"Move the follow-up wit
 - **27 benchmark tasks**, plus a generator that makes as many new ones as training needs
 - **5 versions of the verifier** and **12 scripted cheats** that show what each version misses
 - **Gymnasium API**, a locked-down Docker image, and a log format that can be replayed and checked
-- **Real scores** for two models, and a **GRPO training loop** in plain PyTorch
+- **Real scores** for two models, and a **GRPO training loop** in plain PyTorch that took a small model from 34 to 93 passes on 100 unseen logging tasks
 
 ## Why I built it
 
@@ -122,18 +122,22 @@ A strict verifier can also be wrong in the other direction, so the tests check b
 
 ## Training with GRPO
 
-I trained Qwen3-0.6B on the logging tasks only, to see if RL could teach it to stop making up details. [`train/grpo.py`](train/grpo.py) is a plain PyTorch loop: play each task 8 times, let the verifier (v4 at that time) give every rollout a 1 or a 0, and make the better rollouts in each group more likely. Tool results are left out of the loss, because the model didn't write them.
+I trained Qwen3-0.6B on the logging tasks only, to see if RL could teach it to stop making up details. [`train/grpo.py`](train/grpo.py) is a plain PyTorch loop: play each task 8 times, let the verifier give every rollout a 1 or a 0, and make the better rollouts in each group more likely. Tool results are left out of the loss, because the model didn't write them.
 
 | On 100 unseen logging tasks | Before | After |
 |---|---:|---:|
 | **Passed** | 34 | **93** |
 | Made up a detail the user never gave | 27 | 0 |
-| Added words the user never said | 8 | 0 |
+| Added words the user never said | 9 | 0 |
 | Wrong value in a field | 44 | 5 |
 | Wrong number of new rows | 2 | 2 |
 | Ran out of tool calls | 0 | 2 |
 
-One rollout can have several problems, so the rows don't add up to 100.
+One rollout can have several problems, so the rows don't add up to 100. All 200 rollouts are saved, and this command replays them and prints the same numbers: `python -m crm_env audit results/grpo-log-before.jsonl results/grpo-log-after.jsonl`.
+
+**What a weaker verifier would have paid for.** Before training, v2 would have rewarded 21 wrong rollouts. v3 would have rewarded one: the user wrote *"The response was positive"* about a talk on trial results, and the model logged the outcome as *"Successful results"*. In a CRM about medicines, that is a false claim about a trial.
+
+**What still goes wrong.** Three of the 7 failures have a wrong hour for an afternoon time (2:15 PM became 15:15). Three are "yesterday" on the first day of a month. In two of those, the model sent a date like 2026-10-00 four times, although the error said what was wrong. In the last one, the time is missing.
 
 The test tasks use doctors and products that never appear in training. The run was 60 steps of 32 rollouts and took 47 minutes on a 16 GB Apple M6 Mac. The average training reward went from 0.33 in the first ten steps to 0.93 in the last ten. The full log is in [`results/grpo-log.json`](results/grpo-log.json).
 
@@ -141,7 +145,7 @@ The test tasks use doctors and products that never appear in training. The run w
 
 - It is one run with one seed, trained and tested on logging tasks only. I haven't measured whether the model got worse at the other kinds of task, which can happen when a model is trained on one thing.
 - The test requests follow the same sentence pattern as the training requests, with new doctors, colleagues and products. So the model learned this kind of request, not every way to say it.
-- The run used v4, before its holes were found, and it saved the scores but not the rollouts. So I can't check whether the trained model used one of the holes. New runs use v5.
+- The reward came from v4, because v5 didn't exist yet. The table is v5's count, from playing the tests again with the saved model. Both versions pass the same 34 and 93, so the model didn't get its score through one of v4's holes.
 
 ```bash
 pip install -r requirements-train.txt
@@ -194,7 +198,7 @@ The table, the fields and the five tool names are the same. These things are dif
 | `crm_env/env.py`, `gym_env.py` | The environment and its Gymnasium version |
 | `crm_env/rollout.py`, `audit.py` | Run a model, then replay and check its rollouts |
 | `train/grpo.py` | The training loop |
-| `tests/` | 370 tests that run in about two seconds |
+| `tests/` | 371 tests that run in about two seconds |
 | `.github/workflows/tests.yml` | Runs the tests, the cheats and the audit on Python 3.10, 3.12 and 3.14, and the tests in Docker |
 
 All people, products and records are made up. The code is under the [MIT licence](LICENSE).

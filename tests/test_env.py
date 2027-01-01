@@ -1,5 +1,6 @@
 """Is the environment clean, repeatable and closed? No leaks between episodes, or from the answer key."""
 
+import dataclasses
 import json
 import os
 import random
@@ -142,6 +143,15 @@ def test_saved_rollouts_replay_exactly():
     records[0]["calls"][0]["args"]["sentiment"] = "Negative"  # someone edits the log
     records[2]["by_verifier"]["v3"] = 0  # or a grade in it
     assert audit(records)["replay_mismatches"] == ["log_basic", tasks[2].id]
+
+
+def test_the_audit_counts_each_problem_once_per_rollout():
+    task = BY_ID["log_basic"]
+    _, args = task.solution[-1]
+    wrong = ScriptedModel(dataclasses.replace(task, solution=(("log_interaction", {**args, "date": "2026-01-01", "interaction_type": "Email"}),)))
+    record = rollout(wrong, task)
+    assert len(record["problems"]) == 2
+    assert audit([record, record])["problems"] == {"wrong value in a field": 2}
 
 
 def test_the_audit_command_fails_on_a_changed_log(tmp_path, monkeypatch):

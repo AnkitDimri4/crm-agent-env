@@ -46,7 +46,8 @@ def audit(records):
         "false_rewards": {
             v: [r["task"] for r, g in zip(records, grades) if g.by_verifier[v] and not g.reward] for v in VERIFIERS if v != BEST
         },
-        "problems": Counter(name_problem(p) for g in grades for p in g.problems),
+        # In how many rollouts did each problem happen? Sorted, so that equal counts always print in the same order.
+        "problems": Counter(p for g in grades for p in sorted({name_problem(p) for p in g.problems})),
     }
 
 
