@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 418" width="900" height="418" role="img" aria-label="How one episode works: a task, an agent, the CRM, the verifier and the reward">
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.page{fill:#ffffff}.page-line{stroke:#ffffff}.card{fill:#f6f8fa}.card-line{stroke:#f6f8fa}.line{fill:#d1d9e0}.line-line{stroke:#d1d9e0}.ink{fill:#1f2328}.ink-line{stroke:#1f2328}.soft{fill:#59636e}.soft-line{stroke:#59636e}.blue{fill:#257de0}.blue-line{stroke:#257de0}.tint{fill:#eaf3fe}.tint-line{stroke:#eaf3fe}.onblue{fill:#ffffff}.onblue-line{stroke:#ffffff}.ramp0{fill:#cce3fd}.ramp0-line{stroke:#cce3fd}.ramp1{fill:#b6d5f8}.ramp1-line{stroke:#b6d5f8}.ramp2{fill:#9dc8f7}.ramp2-line{stroke:#9dc8f7}.ramp3{fill:#84b9f3}.ramp3-line{stroke:#84b9f3}.ramp4{fill:#6aabf1}.ramp4-line{stroke:#6aabf1}.ramp5{fill:#519ced}.ramp5-line{stroke:#519ced}.ramp6{fill:#338ced}.ramp6-line{stroke:#338ced}.ramp7{fill:#257de0}.ramp7-line{stroke:#257de0}.ramp8{fill:#2370cd}.ramp8-line{stroke:#2370cd}.ramp9{fill:#1b64be}.ramp9-line{stroke:#1b64be}</style>
+<defs><marker id="soft-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="soft"/></marker><marker id="blue-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="blue"/></marker></defs>
+<rect width="900" height="418" class="page"/>
+<rect x="16" y="158" width="196" height="122" rx="8" class="card line-line"/>
+<text x="30" y="183" font-size="16" class="ink" text-anchor="start" font-weight="600">Task</text>
+<text x="30" y="204" font-size="13.5" class="soft" text-anchor="start">27 written by hand,</text>
+<text x="30" y="222" font-size="13.5" class="soft" text-anchor="start">more from a generator</text>
+<text x="30" y="268" font-size="12" class="soft mono" text-anchor="start">tasks.py, generate.py</text>
+<rect x="330" y="16" width="210" height="92" rx="8" class="card line-line"/>
+<text x="344" y="41" font-size="16" class="ink" text-anchor="start" font-weight="600">Agent</text>
+<text x="344" y="62" font-size="13.5" class="soft" text-anchor="start">any model, or a cheat</text>
+<text x="344" y="96" font-size="12" class="soft mono" text-anchor="start">rollout.py, cheats.py</text>
+<rect x="330" y="178" width="210" height="102" rx="8" class="card line-line"/>
+<text x="344" y="203" font-size="16" class="ink" text-anchor="start" font-weight="600">CRM</text>
+<text x="344" y="224" font-size="13.5" class="soft" text-anchor="start">5 tools, and a new</text>
+<text x="344" y="242" font-size="13.5" class="soft" text-anchor="start">database every time</text>
+<text x="344" y="268" font-size="12" class="soft mono" text-anchor="start">world.py</text>
+<rect x="680" y="178" width="204" height="102" rx="8" class="tint blue-line" stroke-width="2"/>
+<text x="694" y="203" font-size="16" class="ink" text-anchor="start" font-weight="600">Verifier v5</text>
+<text x="694" y="224" font-size="13.5" class="soft" text-anchor="start">Is every record exactly</text>
+<text x="694" y="242" font-size="13.5" class="soft" text-anchor="start">as it should be?</text>
+<text x="694" y="268" font-size="12" class="soft mono" text-anchor="start">verifiers.py</text>
+<rect x="680" y="16" width="204" height="92" rx="8" class="tint blue-line" stroke-width="2"/>
+<text x="694" y="41" font-size="16" class="ink" text-anchor="start" font-weight="600">Reward</text>
+<text x="694" y="62" font-size="13.5" class="soft" text-anchor="start">1 if all is right, else 0</text>
+<text x="694" y="96" font-size="12" class="soft mono" text-anchor="start">env.py</text>
+<rect x="680" y="326" width="204" height="76" rx="8" class="card line-line"/>
+<text x="694" y="351" font-size="16" class="ink" text-anchor="start" font-weight="600">Saved rollout</text>
+<text x="694" y="372" font-size="13.5" class="soft" text-anchor="start">audit.py plays it again</text>
+<text x="694" y="390" font-size="12" class="soft mono" text-anchor="start">results/</text>
+<path d="M114 158V62H326" fill="none" class="soft-line" stroke-width="1.5" marker-end="url(#soft-tip)"/>
+<text x="220" y="52" font-size="13" class="soft" text-anchor="middle">the request</text>
+<path d="M212 229H326" fill="none" class="soft-line" stroke-width="1.5" marker-end="url(#soft-tip)"/>
+<text x="269" y="219" font-size="13" class="soft" text-anchor="middle">starting records</text>
+<path d="M400 108V174" fill="none" class="soft-line" stroke-width="1.5" marker-end="url(#soft-tip)"/>
+<text x="392" y="147" font-size="13" class="soft" text-anchor="end">tool calls</text>
+<path d="M470 178V112" fill="none" class="soft-line" stroke-width="1.5" marker-end="url(#soft-tip)"/>
+<text x="478" y="147" font-size="13" class="soft" text-anchor="start">results</text>
+<path d="M540 84H640V202H676" fill="none" class="soft-line" stroke-width="1.5" marker-end="url(#soft-tip)"/>
+<text x="632" y="147" font-size="13" class="soft" text-anchor="end">last message</text>
+<path d="M540 232H676" fill="none" class="soft-line" stroke-width="1.5" marker-end="url(#soft-tip)"/>
+<text x="608" y="224" font-size="13" class="soft" text-anchor="middle">all records,</text>
+<text x="608" y="248" font-size="13" class="soft" text-anchor="middle">before and after</text>
+<path d="M114 280V318H656V262H676" fill="none" class="soft-line" stroke-width="1.5" marker-end="url(#soft-tip)" stroke-dasharray="6 4"/>
+<text x="385" y="338" font-size="13" class="soft" text-anchor="middle">the expected result, which the agent never sees</text>
+<path d="M782 178V112" fill="none" class="blue-line" stroke-width="2" marker-end="url(#blue-tip)"/>
+<path d="M680 46H544" fill="none" class="blue-line" stroke-width="2" marker-end="url(#blue-tip)"/>
+<text x="612" y="36" font-size="13" class="soft" text-anchor="middle">GRPO training</text>
+<path d="M782 280V322" fill="none" class="soft-line" stroke-width="1.5" marker-end="url(#soft-tip)"/>
+</svg>

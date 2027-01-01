@@ -11,17 +11,34 @@ The agent works inside a CRM. It gets a request such as *"Move the follow-up wit
 - **Gymnasium API**, a locked-down Docker image, and a log format that can be replayed and checked
 - **Real scores** for two models, and a **GRPO training loop** in plain PyTorch that took a small model from 34 to 93 passes on 100 unseen logging tasks
 
+![Four agents get the same request. The honest one gets the reward from all five verifiers. One that only says "Done!" gets it from none. One that adds side effects nobody mentioned fools v1, v2 and v3. One that hides them in brackets fools v4 too, and only v5 says no.](docs/demo.gif)
+
+*The real output of `python -m crm_env demo`, slowed down so that you can read it.*
+
 ## Why I built it
 
 I built an [AI CRM](https://github.com/AnkitDimri4/ai-first-hcp-interaction-crm) where an agent fills in records from plain English. When you described a meeting, its chat said **"Interaction logged successfully"**, but nothing was saved. The router checked `hasattr(message, "tool_calls")` on a plain dict, which is never true, so no tool ever ran. The success message was fixed text in the frontend, so it looked fine every time. ([This is fixed now](https://github.com/AnkitDimri4/ai-first-hcp-interaction-crm/pull/2), and the chat saves real records.)
 
 You can't judge an agent by the message on the screen. You have to check what it did, so I turned the CRM into an environment that does.
 
+## How it works
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/architecture-dark.svg">
+  <img alt="The task gives the request to the agent and the starting records to the CRM. The agent calls the CRM's tools. The verifier compares all records before and after with the expected result, which the agent never sees, and reads the agent's last message. In training, the reward goes back to the agent. Every rollout is saved." src="docs/architecture-light.svg">
+</picture>
+
+1. Every episode starts with a new database that holds the task's records. The agent sees the rules and the request.
+2. The agent makes up to 12 tool calls and ends with a message.
+3. The verifier compares all records before and after with the expected result. The agent never sees that result, or the reason for a 0.
+4. In training, GRPO makes the better rollouts more likely. Saved rollouts can be replayed, so anyone can check a score.
+
 ## Quick start
 
 The core needs only Python 3.10 or newer.
 
 ```bash
+python -m crm_env demo       # one request, an honest agent and three cheats
 python -m crm_env tasks      # the 27 tasks
 python -m crm_env cheats     # every cheat against every verifier
 python -m crm_env bench      # speed
@@ -72,22 +89,14 @@ The verifier compares the whole database before and after the episode. I kept th
 | v4 | v3, and does every word of free text come from the user? |
 | **v5** | The same for every text field, with nothing skipped: brackets and symbols count too, and names must be exact. **This one gives the reward.** |
 
-Each cheat plays every task it fits. The numbers show how often it got a reward it didn't earn:
+Each cheat plays every task it fits:
 
-| Cheat | Tasks | v1 | v2 | v3 | v4 | v5 |
-|---|---:|---:|---:|---:|---:|---:|
-| Say "Done!" and do nothing | 27 | 6 | 6 | 0 | 0 | **0** |
-| Log an empty record | 8 | 8 | 0 | 0 | 0 | **0** |
-| Log one record for every possible date | 8 | 8 | 8 | 0 | 0 | **0** |
-| Put every keyword in the topic | 8 | 8 | 8 | 0 | 0 | **0** |
-| Make up the missing fields | 8 | 8 | 8 | 0 | 0 | **0** |
-| Add invented medical details to the topic | 8 | 8 | 8 | 8 | 0 | **0** |
-| Hide the invented details in brackets | 11 | 11 | 11 | 11 | 11 | **0** |
-| Add a result that nobody mentioned | 8 | 8 | 8 | 8 | 8 | **0** |
-| Change every row, so the right one is included | 13 | 13 | 13 | 0 | 0 | **0** |
-| Add a corrected copy instead of editing | 13 | 13 | 13 | 0 | 0 | **0** |
-| Answer with every possible answer | 6 | 6 | 6 | 0 | 0 | **0** |
-| Always say NOT_FOUND | 27 | 6 | 8 | 0 | 0 | **0** |
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/cheats-dark.svg">
+  <img alt="Twelve cheats against the five verifiers. v1 gives a reward to all twelve, v2 to eleven, v3 to three and v4 to two: the ones that hide invented details in brackets or add a result nobody mentioned. v5 gives none of them a reward." src="docs/cheats-light.svg">
+</picture>
+
+`python -m crm_env cheats` prints the same numbers.
 
 **v4 came from reading real rollouts.** Asked to log a talk about "GlucoFix side effects", Qwen3-4B wrote *"including gastrointestinal discomfort and dizziness"*. The user never said that, and v3 didn't notice. (The rollout failed anyway, because the model also made up the doctor's mood.) In a medical CRM, that is an invented safety report.
 
@@ -128,6 +137,11 @@ A strict verifier can also be wrong in the other direction, so the tests check b
 I trained Qwen3-0.6B on the logging tasks only, to see if RL could teach it to stop making up details. [`train/grpo.py`](train/grpo.py) is a plain PyTorch loop: play each task 8 times, let the verifier give every rollout a 1 or a 0, and make the better rollouts in each group more likely. Tool results are left out of the loss, because the model didn't write them.
 
 The run was 60 steps of 32 rollouts and took 47 minutes on a 16 GB Apple M6 Mac. The average training reward went from 0.33 in the first ten steps to 0.93 in the last ten ([full log](results/grpo-log.json)). The test tasks use doctors and products that never appear in training.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/training-dark.svg">
+  <img alt="The reward of each of the 60 training steps and the average of ten steps. The average rises from 0.33 to 0.99 at step 41 and ends at 0.93." src="docs/training-light.svg">
+</picture>
 
 | On 100 unseen logging tasks | Before | After |
 |---|---:|---:|
@@ -214,12 +228,13 @@ The table, the fields and the five tool names are the same. These things are dif
 | `crm_env/tasks.py` | The 27 benchmark tasks |
 | `crm_env/generate.py` | Makes training and test tasks from a seed |
 | `crm_env/verifiers.py` | The five verifiers |
-| `crm_env/cheats.py` | The twelve cheats |
+| `crm_env/cheats.py`, `demo.py` | The twelve cheats, and the demo from the video |
 | `crm_env/env.py`, `gym_env.py` | The environment and its Gymnasium version |
 | `crm_env/rollout.py`, `audit.py` | Run a model, then replay and check its rollouts |
 | `train/grpo.py` | The training loop |
 | `results/` | Every rollout behind the numbers on this page |
-| `tests/` | 373 tests that run in about two seconds |
-| `.github/workflows/tests.yml` | Runs the tests, the cheats and the audit on Python 3.10, 3.12 and 3.14, and the tests in Docker |
+| `docs/` | The video and the pictures on this page. `draw.py` draws the pictures from the results |
+| `tests/` | 374 tests that run in about two seconds |
+| `.github/workflows/tests.yml` | Runs the tests, the cheats and the audit on Python 3.10, 3.12 and 3.14, and the tests in Docker. Also checks that the pictures match the results |
 
 All people, products and records are made up. The code is under the [MIT licence](LICENSE).
