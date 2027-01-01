@@ -54,11 +54,16 @@ def rollout(model, task, seed=0):
             break
     final = re.sub(r"<think>.*?(</think>|$)", "", message.get("content") or "", flags=re.DOTALL).strip()
     grade = env.finish(final)
+    return {**to_record(env, grade, final, seed), "seconds": round(time.time() - started, 2)}
+
+
+def to_record(env, grade, final, seed=0):
+    """A finished episode as a plain dict. Saved as one line of JSON, it can be replayed by audit.py."""
     return {
         "task": env.task.id, "kind": env.task.kind, "seed": seed, "prompt": env.task.prompt,
         "calls": [{"tool": t, "args": a, "result": r} for t, a, r in env.calls], "final": final,
         "out_of_calls": env.out_of_calls, "by_verifier": grade.by_verifier, "problems": grade.problems,
-        "state": grade.state, "seconds": round(time.time() - started, 2),
+        "state": grade.state,
     }
 
 
