@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -45,8 +46,9 @@ def main():
     elif args.command == "eval":
         evaluate(args)
     else:
-        for path in args.files:
-            show(path)
+        changed = sum(show(path) for path in args.files)
+        if changed:
+            sys.exit(f"\nRollouts that did not replay to the same result: {changed}")
 
 
 def evaluate(args):
@@ -63,6 +65,7 @@ def evaluate(args):
 
 
 def show(path):
+    """Print the report of one log. Returns how many rollouts did not replay to the same result."""
     report = audit(load(path))
     total = report["rollouts"]
     print(f"\n{path.name}: {total} rollouts, {len(report['replay_mismatches'])} replay mismatches")
@@ -73,6 +76,7 @@ def show(path):
         print(f"  {name} rewarded {len(tasks)} rollouts that {BEST} rejects")
     for problem, count in report["problems"].most_common():
         print(f"  {count:4}  {problem}")
+    return len(report["replay_mismatches"])
 
 
 if __name__ == "__main__":

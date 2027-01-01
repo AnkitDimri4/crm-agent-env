@@ -9,6 +9,7 @@ import sys
 import pytest
 from gymnasium.utils.env_checker import check_env
 
+from crm_env.__main__ import main
 from crm_env.audit import audit
 from crm_env.env import CRMEnv, play
 from crm_env.generate import POOLS, generate
@@ -141,6 +142,17 @@ def test_saved_rollouts_replay_exactly():
     records[0]["calls"][0]["args"]["sentiment"] = "Negative"  # someone edits the log
     records[2]["by_verifier"]["v3"] = 0  # or a grade in it
     assert audit(records)["replay_mismatches"] == ["log_basic", tasks[2].id]
+
+
+def test_the_audit_command_fails_on_a_changed_log(tmp_path, monkeypatch):
+    log = tmp_path / "log.jsonl"
+    record = rollout(ScriptedModel(BY_ID["edit_latest"]), BY_ID["edit_latest"])
+    monkeypatch.setattr(sys, "argv", ["crm_env", "audit", str(log)])
+    log.write_text(json.dumps(record))
+    main()
+    log.write_text(json.dumps({**record, "state": "something else"}))
+    with pytest.raises(SystemExit, match="same result: 1"):
+        main()
 
 
 def test_a_finished_episode_is_closed():

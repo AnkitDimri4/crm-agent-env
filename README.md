@@ -1,5 +1,7 @@
 # crm-agent-env
 
+[![tests](https://github.com/AnkitDimri4/crm-agent-env/actions/workflows/tests.yml/badge.svg)](https://github.com/AnkitDimri4/crm-agent-env/actions/workflows/tests.yml)
+
 A small reinforcement learning environment for AI agents that use tools, with a verifier that is hard to cheat.
 
 The agent works inside a CRM. It gets a request such as *"Move the follow-up with Dr. Fatima Khan to next Monday"*, calls tools, and gets a reward of 1 only if the database ends up exactly right. Otherwise it gets 0.
@@ -190,6 +192,7 @@ The table, the fields and the five tool names are the same. These things are dif
 | `crm_env/env.py`, `gym_env.py` | The environment and its Gymnasium version |
 | `crm_env/rollout.py`, `audit.py` | Run a model, then replay and check its rollouts |
 | `train/grpo.py` | The training loop |
-| `tests/` | 367 tests that run in about two seconds |
+| `tests/` | 368 tests that run in about two seconds |
+| `.github/workflows/tests.yml` | Runs the tests, the cheats and the audit on Python 3.10, 3.12 and 3.14, and the tests in Docker |
 
 All people, products and records are made up.
