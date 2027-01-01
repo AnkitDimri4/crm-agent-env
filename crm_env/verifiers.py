@@ -1,22 +1,26 @@
-"""Four versions of the same verifier. Each returns a list of problems; an empty list means reward 1.
+"""Five versions of the same verifier. Each returns a list of problems; an empty list means reward 1.
 
 v1_something_changed   the quick first idea: did anything happen?
 v2_values_present      are the right values in there somewhere?
 v3_exact_change        is the whole database exactly what it should be?
-v4_nothing_invented    v3, and every word of free text comes from the user. This one gives the reward.
+v4_nothing_invented    v3, and every word of free text comes from the user
+v5_nothing_hidden      the same idea without v4's blind spots. This one gives the reward.
 
 The older versions are kept on purpose. cheats.py shows what gets past each one, and grading real
-rollouts with all four shows how much reward a weaker verifier would have given away.
+rollouts with all five shows how much reward a weaker verifier would have given away.
 """
 
+import functools
 import itertools
 import re
+import string
+import unicodedata
 from dataclasses import dataclass, field
 
 from .tasks import Task, Topic
 
 # Free text that no task asks for. On a new row the agent may fill it in: v3 accepts any text here, v4
-# accepts only the user's own words, except in ai_suggested_followups, which is meant for the AI's own
+# and v5 accept only the user's own words, except in ai_suggested_followups, which is meant for the AI's own
 # ideas. On an existing row these fields are protected like every other field.
 FREE_TEXT = {"key_outcomes", "follow_up_actions", "ai_suggested_followups"}
 MAX_TOPIC_WORDS = 25
@@ -151,11 +155,14 @@ def _compare_topic(got, want):
     return problems
 
 
+ANSWER_LINE = re.compile(r"^[\s*_`]*ANSWER[\s*_`]*:(.*)$", re.MULTILINE | re.IGNORECASE)
+
+
 def _check_answer(ep, want):
     problems = []
     if not any(tool == "get_interactions" and "error" not in result for tool, _, result in ep.calls):
         problems.append("answered without reading the CRM")
-    lines = re.findall(r"^[\s*_`]*ANSWER[\s*_`]*:(.*)$", ep.final, re.MULTILINE | re.IGNORECASE)
+    lines = ANSWER_LINE.findall(ep.final)
     if len(lines) != 1:
         return [*problems, f"{len(lines)} ANSWER lines, expected 1"]
     answer = lines[0].strip(" \t\r*_`.")
@@ -185,7 +192,7 @@ def v4_nothing_invented(ep):
         if row_id in ep.before:
             continue
         facts = [v for name, v in row.items() if name not in FREE_TEXT and name != "topics_discussed"]
-        known = _words(ep.task.prompt) | _words(str(facts)) | _words(" ".join(FILLER))
+        known = _words(ep.task.prompt) | _words(str(facts)) | _filler()
         for name in ("topics_discussed", "key_outcomes", "follow_up_actions"):
             new = sorted(w for w in _words(row[name]) - known if not any(re.fullmatch(s, w) for s in SUBJECTS.values()))
             if new:
@@ -197,14 +204,63 @@ def _words(text):
     return set((plain(text) or "").split())
 
 
+@functools.cache
+def _filler():
+    return _words(" ".join(FILLER))
+
+
+# ---------- v5 ----------
+
+TEXT_FIELDS = ("hcp_name", "attendees", "topics_discussed", "materials_shared", "key_outcomes", "follow_up_actions")
+
+
+def v5_nothing_hidden(ep):
+    """v3, and every word in a text comes from the user or was in that record before.
+
+    v4 had blind spots. It skipped text in brackets and symbols, it didn't read names and materials, and
+    it let the words of every subject into the outcomes, such as "adverse" in a talk about pricing.
+    """
+    problems = v3_exact_change(ep)
+    for row_id, row in ep.after.items():
+        old = ep.before.get(row_id, {})
+        if row == old:
+            continue
+        where = f"row {row_id}: " if old else ""
+        exact = [v for name, v in row.items() if name not in TEXT_FIELDS and name != "ai_suggested_followups"]
+        known = _every_word(ep.task.prompt, *exact, *old.values()) | _filler() | {"s"}  # the s in "Priya's"
+        own_subject = [SUBJECTS[s] for s in topics_in(row["topics_discussed"])[1]]
+        for name in TEXT_FIELDS:
+            new = sorted(w for w in _every_word(row[name]) - known if not any(re.fullmatch(s, w) for s in own_subject))
+            if new:
+                problems.append(f"{where}{name} has words the user never said: {', '.join(new[:6])}")
+        people = [plain(person) for person in row["attendees"]]
+        if len(set(people)) < len(people):
+            problems.append(f"{where}attendees lists somebody twice")
+    if ep.task.expected.answer:
+        problems += [f"answer is {line.strip()!r}, with a note in brackets" for line in ANSWER_LINE.findall(ep.final) if "(" in line]
+    return problems
+
+
+def _every_word(*values):
+    """All words in the values, with nothing skipped. Text in brackets counts, and so does every sign that isn't
+    punctuation, such as an emoji, an arrow or an invisible character."""
+    text = " ".join(" ".join(v) if isinstance(v, list) else v for v in values if v)
+    signs = {c for c in re.findall(r"[^\w\s]", text) if c not in string.punctuation and unicodedata.category(c)[0] != "P"}
+    return {*_split(text), *signs}
+
+
 # ---------- comparing text ----------
 
 def plain(value):
-    """Lower case, without "Dr.", articles, punctuation or a plural s, so small wording differences pass."""
-    if value is None:
-        return None
-    words = re.findall(r"[^\W_]+", re.sub(r"\([^)]*\)", " ", str(value).lower()))
-    return " ".join(w[:-1] if len(w) > 3 and w[-1] == "s" != w[-2] else w for w in words if w not in ("dr", "the", "a", "an"))
+    """Lower case, without "Dr.", articles, punctuation or a plural s, so small wording differences pass.
+
+    Text in brackets is dropped too. That was a hole in v4, so v5 reads it separately."""
+    return None if value is None else " ".join(_split(re.sub(r"\([^)]*\)", " ", str(value))))
+
+
+def _split(text):
+    words = re.findall(r"[^\W_]+", text.lower())
+    return [w[:-1] if len(w) > 3 and w[-1] == "s" != w[-2] else w for w in words if w not in ("dr", "the", "a", "an")]
 
 
 def topics_in(text):
@@ -218,5 +274,5 @@ def _subject(topic):
     return topics_in(topic.subject)[1]
 
 
-VERIFIERS = {"v1": v1_something_changed, "v2": v2_values_present, "v3": v3_exact_change, "v4": v4_nothing_invented}
-BEST = "v4"
+VERIFIERS = {"v1": v1_something_changed, "v2": v2_values_present, "v3": v3_exact_change, "v4": v4_nothing_invented, "v5": v5_nothing_hidden}
+BEST = "v5"

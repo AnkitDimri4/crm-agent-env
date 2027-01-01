@@ -15,6 +15,7 @@ from crm_env.generate import POOLS, generate
 from crm_env.gym_env import CRMGymEnv
 from crm_env.rollout import rollout
 from crm_env.tasks import BENCHMARK, BY_ID, ROWS
+from crm_env.verifiers import BEST
 from crm_env.world import FIELDS, TOOLS, World, state_hash
 
 START = "36a322b1e452d2fb"  # the starting database, the same on every machine
@@ -90,6 +91,16 @@ def test_gymnasium_episode():
     assert (reward, done, cut) == (1, True, False)
 
 
+def test_there_is_no_second_answer():
+    env = CRMGymEnv()
+    env.reset(options={"task_id": "ask_count"})
+    env.step('{"tool": "get_interactions", "args": {"limit": 50}}')
+    _, reward, done, _, _ = env.step('{"final": "ANSWER: 1"}')
+    assert (reward, done) == (0, True)
+    with pytest.raises(RuntimeError):
+        env.step('{"final": "ANSWER: 2"}')
+
+
 def test_random_nonsense_never_crashes_it():
     rng = random.Random(0)
     junk = [None, "", "latest", "Positive", "2026-02-30", "25:00", -1, 0, 5, 10**30, 1.5, True, [], ["x"], [1], {}, {"a": 1}, "\ud83d", "\x00", "é", "x" * 5000]
@@ -123,10 +134,13 @@ def test_saved_rollouts_replay_exactly():
     tasks = [*BENCHMARK, *(generate("test", s) for s in range(20))]
     records = [json.loads(json.dumps(rollout(ScriptedModel(t), t))) for t in tasks]
     report = audit(records)
-    assert report["passed"]["v4"] == len(tasks)
+    assert report["passed"][BEST] == len(tasks)
     assert report["replay_mismatches"] == []
+    del records[1]["by_verifier"][BEST]  # a log from before this verifier existed is still fine
+    assert audit(records)["replay_mismatches"] == []
     records[0]["calls"][0]["args"]["sentiment"] = "Negative"  # someone edits the log
-    assert audit(records)["replay_mismatches"] == ["log_basic"]
+    records[2]["by_verifier"]["v3"] = 0  # or a grade in it
+    assert audit(records)["replay_mismatches"] == ["log_basic", tasks[2].id]
 
 
 def test_a_finished_episode_is_closed():

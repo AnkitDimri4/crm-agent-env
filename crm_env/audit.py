@@ -2,8 +2,8 @@
 
 Each one is replayed from its log in a new database. It must end in the same state with the same
 grades, which proves the log is complete and the environment is deterministic. Then the verifiers
-are compared: a rollout that v2 rewards and v4 rejects is reward a weaker check would have given
-for wrong work.
+are compared: a rollout that v2 rewards and the best one rejects is reward a weaker check would have
+given for wrong work.
 """
 
 import json
@@ -28,6 +28,11 @@ def replay(record):
     return env.finish(record["final"])
 
 
+def same_result(record, grade):
+    """The same final state and the same grades. An older log has no grade from a verifier that was added later."""
+    return grade.state == record["state"] and all(grade.by_verifier[v] == passed for v, passed in record["by_verifier"].items())
+
+
 def audit(records):
     grades = [replay(r) for r in records]
     kinds = {}
@@ -35,7 +40,7 @@ def audit(records):
         kinds.setdefault(record["kind"], []).append(grade.reward)
     return {
         "rollouts": len(records),
-        "replay_mismatches": [r["task"] for r, g in zip(records, grades) if (g.state, g.by_verifier) != (r["state"], r["by_verifier"])],
+        "replay_mismatches": [r["task"] for r, g in zip(records, grades) if not same_result(r, g)],
         "passed": {v: sum(g.by_verifier[v] for g in grades) for v in VERIFIERS},
         "by_kind": {k: (int(sum(v)), len(v)) for k, v in kinds.items()},
         "false_rewards": {
