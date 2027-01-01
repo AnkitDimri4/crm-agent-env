@@ -170,6 +170,18 @@ def test_the_audit_counts_failures_that_left_wrong_data():
     assert report["wrong_changes"] == {"log": (1, 5)}
 
 
+def test_the_demo_shows_which_verifier_each_agent_fools(monkeypatch, capsys):
+    monkeypatch.setattr("sys.argv", ["crm_env", "demo"])
+    main()
+    shown = [line.split(":")[1].split() for line in capsys.readouterr().out.splitlines() if line.strip().startswith("reward:")]
+    assert [line[1::2] for line in shown] == [
+        ["yes", "yes", "yes", "yes", "yes"],  # the honest agent
+        ["no", "no", "no", "no", "no"],       # says "Done!"
+        ["yes", "yes", "yes", "no", "no"],    # adds what the user never said
+        ["yes", "yes", "yes", "yes", "no"],   # hides it in brackets
+    ]
+
+
 def test_the_audit_command_says_when_a_log_is_empty(tmp_path, monkeypatch):
     log = tmp_path / "stopped-early.jsonl"
     log.write_text("")

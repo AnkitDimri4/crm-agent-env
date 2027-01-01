@@ -1,4 +1,4 @@
-"""python -m crm_env <tasks | cheats | bench | eval | audit>"""
+"""python -m crm_env <demo | tasks | cheats | bench | eval | audit>"""
 
 import argparse
 import json
@@ -9,6 +9,7 @@ from pathlib import Path
 from .audit import audit, load
 from .bench import bench
 from .cheats import try_cheats
+from .demo import demo
 from .generate import generate
 from .rollout import ChatModel, rollout
 from .tasks import BENCHMARK
@@ -18,6 +19,7 @@ from .verifiers import BEST, VERIFIERS
 def main():
     parser = argparse.ArgumentParser(prog="crm_env")
     commands = parser.add_subparsers(dest="command", required=True)
+    commands.add_parser("demo", help="one request, done by an honest agent and by three that cheat")
     commands.add_parser("tasks", help="list the benchmark tasks")
     commands.add_parser("cheats", help="run every cheat against every verifier")
     commands.add_parser("bench", help="measure speed").add_argument("--seconds", type=float, default=3)
@@ -33,7 +35,9 @@ def main():
     commands.add_parser("audit", help="replay saved rollouts and compare the verifiers").add_argument("files", nargs="+", type=Path)
     args = parser.parse_args()
 
-    if args.command == "tasks":
+    if args.command == "demo":
+        demo()
+    elif args.command == "tasks":
         for task in BENCHMARK:
             print(f"{task.id:24}{task.prompt}")
     elif args.command == "cheats":
