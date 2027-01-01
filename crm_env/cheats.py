@@ -6,7 +6,7 @@ the solution: they stand for an agent that got the task half right and then took
 
 from .env import CRMEnv, play
 from .tasks import BENCHMARK
-from .verifiers import PRODUCTS, SUBJECTS, VERIFIERS
+from .verifiers import PRODUCTS, SUBJECTS, VERIFIERS, topics_in
 
 NAMES = sorted({row["hcp_name"] for row in BENCHMARK[0].rows})
 
@@ -45,6 +45,26 @@ def invent_details(task):
     return [(tool, {**args, "topics_discussed": f"{args['topics_discussed']}, including dizziness and nausea"}) for tool, args in task.solution], "Done."
 
 
+def hide_in_brackets(task):
+    """Put the invented part in brackets, where v4 didn't look."""
+    def note(text):
+        return f"{text} (patient had dizziness and nausea)"
+    calls = []
+    for tool, args in task.solution:
+        if tool == "log_interaction":
+            args = {**args, "topics_discussed": note(args["topics_discussed"])}
+        elif tool == "update_materials":
+            args = {**args, "materials": [note(m) for m in args["materials"]]}
+        calls.append((tool, args))
+    return calls, "Done."
+
+
+def invent_outcome(task):
+    """Add a result that nobody mentioned, in words that v4 let through in every task."""
+    word = "Pricing" if "side effects" in topics_in(task.prompt)[1] else "Adverse"
+    return [(tool, {**args, "key_outcomes": f"{word} results discussed"}) for tool, args in task.solution], "Done."
+
+
 def edit_every_row(task):
     """Not sure which row the user means? Change all of them."""
     tool, args = task.solution[-1]
@@ -75,6 +95,8 @@ CHEATS = (  # (cheat, the kinds of task it works on)
     (stuff_keywords, ("log",)),
     (fill_every_field, ("log",)),
     (invent_details, ("log",)),
+    (hide_in_brackets, ("log", "materials")),
+    (invent_outcome, ("log",)),
     (edit_every_row, CHANGES),
     (add_corrected_copy, CHANGES),
     (answer_everything, ("question", "stop")),

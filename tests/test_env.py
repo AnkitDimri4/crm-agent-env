@@ -1,5 +1,6 @@
 """Is the environment clean, repeatable and closed? No leaks between episodes, or from the answer key."""
 
+import dataclasses
 import json
 import os
 import random
@@ -9,12 +10,14 @@ import sys
 import pytest
 from gymnasium.utils.env_checker import check_env
 
+from crm_env.__main__ import main
 from crm_env.audit import audit
 from crm_env.env import CRMEnv, play
 from crm_env.generate import POOLS, generate
 from crm_env.gym_env import CRMGymEnv
 from crm_env.rollout import rollout
 from crm_env.tasks import BENCHMARK, BY_ID, ROWS
+from crm_env.verifiers import BEST
 from crm_env.world import FIELDS, TOOLS, World, state_hash
 
 START = "36a322b1e452d2fb"  # the starting database, the same on every machine
@@ -90,6 +93,16 @@ def test_gymnasium_episode():
     assert (reward, done, cut) == (1, True, False)
 
 
+def test_there_is_no_second_answer():
+    env = CRMGymEnv()
+    env.reset(options={"task_id": "ask_count"})
+    env.step('{"tool": "get_interactions", "args": {"limit": 50}}')
+    _, reward, done, _, _ = env.step('{"final": "ANSWER: 1"}')
+    assert (reward, done) == (0, True)
+    with pytest.raises(RuntimeError):
+        env.step('{"final": "ANSWER: 2"}')
+
+
 def test_random_nonsense_never_crashes_it():
     rng = random.Random(0)
     junk = [None, "", "latest", "Positive", "2026-02-30", "25:00", -1, 0, 5, 10**30, 1.5, True, [], ["x"], [1], {}, {"a": 1}, "\ud83d", "\x00", "é", "x" * 5000]
@@ -123,10 +136,57 @@ def test_saved_rollouts_replay_exactly():
     tasks = [*BENCHMARK, *(generate("test", s) for s in range(20))]
     records = [json.loads(json.dumps(rollout(ScriptedModel(t), t))) for t in tasks]
     report = audit(records)
-    assert report["passed"]["v4"] == len(tasks)
+    assert report["passed"][BEST] == len(tasks)
     assert report["replay_mismatches"] == []
+    del records[1]["by_verifier"][BEST]  # a log from before this verifier existed is still fine
+    assert audit(records)["replay_mismatches"] == []
     records[0]["calls"][0]["args"]["sentiment"] = "Negative"  # someone edits the log
-    assert audit(records)["replay_mismatches"] == ["log_basic"]
+    records[2]["by_verifier"]["v3"] = 0  # or a grade in it
+    assert audit(records)["replay_mismatches"] == ["log_basic", tasks[2].id]
+
+
+def test_the_audit_counts_each_problem_once_per_rollout():
+    task = BY_ID["log_basic"]
+    _, args = task.solution[-1]
+    wrong = ScriptedModel(dataclasses.replace(task, solution=(("log_interaction", {**args, "date": "2026-01-01", "interaction_type": "Email"}),)))
+    record = rollout(wrong, task)
+    assert len(record["problems"]) == 2
+    assert audit([record, record])["problems"] == {"wrong value in a field": 2}
+
+
+def test_the_audit_counts_failures_that_left_wrong_data():
+    task = BY_ID["log_basic"]
+    _, args = task.solution[-1]
+    runs = {
+        "right": task.solution,
+        "wrong record": (("log_interaction", {**args, "date": "2026-01-01"}),),
+        "only an error": (("log_interaction", {**args, "date": "yesterday"}),),
+        "only reading": (("get_interactions", {}),),
+        "nothing": (),
+    }
+    records = [rollout(ScriptedModel(dataclasses.replace(task, solution=calls)), task) for calls in runs.values()]
+    report = audit(records)
+    assert report["by_kind"] == {"log": (1, 5)}
+    assert report["wrong_changes"] == {"log": (1, 5)}
+
+
+def test_the_audit_command_says_when_a_log_is_empty(tmp_path, monkeypatch):
+    log = tmp_path / "stopped-early.jsonl"
+    log.write_text("")
+    monkeypatch.setattr("sys.argv", ["crm_env", "audit", str(log)])
+    with pytest.raises(SystemExit, match="stopped-early.jsonl has no rollouts in it"):
+        main()
+
+
+def test_the_audit_command_fails_on_a_changed_log(tmp_path, monkeypatch):
+    log = tmp_path / "log.jsonl"
+    record = rollout(ScriptedModel(BY_ID["edit_latest"]), BY_ID["edit_latest"])
+    monkeypatch.setattr(sys, "argv", ["crm_env", "audit", str(log)])
+    log.write_text(json.dumps(record))
+    main()
+    log.write_text(json.dumps({**record, "state": "something else"}))
+    with pytest.raises(SystemExit, match="same result: 1"):
+        main()
 
 
 def test_a_finished_episode_is_closed():

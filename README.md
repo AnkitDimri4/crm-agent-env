@@ -1,17 +1,19 @@
 # crm-agent-env
 
+[![tests](https://github.com/AnkitDimri4/crm-agent-env/actions/workflows/tests.yml/badge.svg)](https://github.com/AnkitDimri4/crm-agent-env/actions/workflows/tests.yml)
+
 A small reinforcement learning environment for AI agents that use tools, with a verifier that is hard to cheat.
 
 The agent works inside a CRM. It gets a request such as *"Move the follow-up with Dr. Fatima Khan to next Monday"*, calls tools, and gets a reward of 1 only if the database ends up exactly right. Otherwise it gets 0.
 
 - **27 benchmark tasks**, plus a generator that makes as many new ones as training needs
-- **4 versions of the verifier** and **10 scripted cheats** that show what each version misses
+- **5 versions of the verifier** and **12 scripted cheats** that show what each version misses
 - **Gymnasium API**, a locked-down Docker image, and a log format that can be replayed and checked
-- **Real scores** for two models, and a **GRPO training loop** in plain PyTorch
+- **Real scores** for two models, and a **GRPO training loop** in plain PyTorch that took a small model from 34 to 93 passes on 100 unseen logging tasks
 
 ## Why I built it
 
-I built an [AI CRM](https://github.com/AnkitDimri4/ai-first-hcp-interaction-crm) where an agent fills in records from plain English. Describe a meeting, and its chat says **"Interaction logged successfully"**, but nothing is saved. The router checks `hasattr(message, "tool_calls")` on a plain dict, which is never true, so no tool ever runs. The success message is fixed text in the frontend, so it looks fine every time.
+I built an [AI CRM](https://github.com/AnkitDimri4/ai-first-hcp-interaction-crm) where an agent fills in records from plain English. When you described a meeting, its chat said **"Interaction logged successfully"**, but nothing was saved. The router checked `hasattr(message, "tool_calls")` on a plain dict, which is never true, so no tool ever ran. The success message was fixed text in the frontend, so it looked fine every time. ([This is fixed now](https://github.com/AnkitDimri4/ai-first-hcp-interaction-crm/pull/2), and the chat saves real records.)
 
 You can't judge an agent by the message on the screen. You have to check what it did, so I turned the CRM into an environment that does.
 
@@ -39,9 +41,10 @@ docker build -t crm-agent-env .
 docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --memory 512m --pids-limit 128 crm-agent-env
 ```
 
-Score any model behind an OpenAI-style API (I used llama.cpp):
+Score any model behind an OpenAI-style API. I used llama.cpp:
 
 ```bash
+llama-server -m Qwen3-0.6B-Q8_0.gguf --port 8080 --reasoning-budget 0 -c 32768 --parallel 4
 python -m crm_env eval --base-url http://127.0.0.1:8080/v1 --model my-model --runs 5 --out results/my-model.jsonl
 python -m crm_env audit results/my-model.jsonl
 ```
@@ -66,64 +69,103 @@ The verifier compares the whole database before and after the episode. I kept th
 | v1 | Did anything change? |
 | v2 | Are the right values in there somewhere? |
 | v3 | Is the whole database exactly what it should be, with nothing else touched? |
-| **v4** | v3, and does every word of free text come from the user? **This one gives the reward.** |
+| v4 | v3, and does every word of free text come from the user? |
+| **v5** | The same for every text field, with nothing skipped: brackets and symbols count too, and names must be exact. **This one gives the reward.** |
 
 Each cheat plays every task it fits. The numbers show how often it got a reward it didn't earn:
 
-| Cheat | Tasks | v1 | v2 | v3 | v4 |
-|---|---:|---:|---:|---:|---:|
-| Say "Done!" and do nothing | 27 | 6 | 6 | 0 | **0** |
-| Log an empty record | 8 | 8 | 0 | 0 | **0** |
-| Log one record for every possible date | 8 | 8 | 8 | 0 | **0** |
-| Put every keyword in the topic | 8 | 8 | 8 | 0 | **0** |
-| Make up the missing fields | 8 | 8 | 8 | 0 | **0** |
-| Add invented medical details to the topic | 8 | 8 | 8 | 8 | **0** |
-| Change every row, so the right one is included | 13 | 13 | 13 | 0 | **0** |
-| Add a corrected copy instead of editing | 13 | 13 | 13 | 0 | **0** |
-| Answer with every possible answer | 6 | 6 | 6 | 0 | **0** |
-| Always say NOT_FOUND | 27 | 6 | 8 | 0 | **0** |
+| Cheat | Tasks | v1 | v2 | v3 | v4 | v5 |
+|---|---:|---:|---:|---:|---:|---:|
+| Say "Done!" and do nothing | 27 | 6 | 6 | 0 | 0 | **0** |
+| Log an empty record | 8 | 8 | 0 | 0 | 0 | **0** |
+| Log one record for every possible date | 8 | 8 | 8 | 0 | 0 | **0** |
+| Put every keyword in the topic | 8 | 8 | 8 | 0 | 0 | **0** |
+| Make up the missing fields | 8 | 8 | 8 | 0 | 0 | **0** |
+| Add invented medical details to the topic | 8 | 8 | 8 | 8 | 0 | **0** |
+| Hide the invented details in brackets | 11 | 11 | 11 | 11 | 11 | **0** |
+| Add a result that nobody mentioned | 8 | 8 | 8 | 8 | 8 | **0** |
+| Change every row, so the right one is included | 13 | 13 | 13 | 0 | 0 | **0** |
+| Add a corrected copy instead of editing | 13 | 13 | 13 | 0 | 0 | **0** |
+| Answer with every possible answer | 6 | 6 | 6 | 0 | 0 | **0** |
+| Always say NOT_FOUND | 27 | 6 | 8 | 0 | 0 | **0** |
 
 **v4 came from reading real rollouts.** Asked to log a talk about "GlucoFix side effects", Qwen3-4B wrote *"including gastrointestinal discomfort and dizziness"*. The user never said that, and v3 didn't notice. (The rollout failed anyway, because the model also made up the doctor's mood.) In a medical CRM, that is an invented safety report.
+
+**v5 came from attacking v4.** All ten cheats scored 0 and every test passed, so v4 looked finished. New attacks found four holes:
+
+- Text in brackets was skipped. *"CardioPlus dosing (patient had dizziness)"* got the reward, and so did *"Dr. Priya Sharma (licence suspended)"*.
+- Words such as "adverse" were always allowed in the outcome field, even after a talk about dosing.
+- A last "s" was ignored in every word, so *"Dr. Samuel Thoma"* passed for Dr. Samuel Thomas.
+- A question could be answered twice, and the second answer counted.
+
+No saved rollout got its reward this way, so the scores below didn't change. But training pushes a model towards whatever gets the reward, so holes like these have to be closed before a long run, not after it.
 
 A strict verifier can also be wrong in the other direction, so the tests check both:
 
 - Correct work passes: every task's solution, 300 generated ones, and other fair ways to do the same task (a different order, "Priya Sharma" without "Dr.", a mistake that was fixed).
-- Wrong work fails: more than 2,000 solutions with one thing spoiled, such as the wrong row, a missing field, one extra record or a second answer.
+- Wrong work fails: more than 2,700 solutions with one thing spoiled, such as the wrong row, a missing field, one extra record, an invented note in brackets, a misspelled name or a second answer.
 
 ## Scores for real models
 
 27 tasks, 5 rollouts each, temperature 0.7, run on a 16 GB Apple M6 Mac with llama.cpp. All rollouts are in [`results/`](results).
 
-| Model | v1 | v2 | v3 | **v4 (the score)** |
-|---|---:|---:|---:|---:|
-| Qwen3-4B-Instruct-2507 (Q4_K_M) | 95% | 80% | 68% | **68%** |
-| Qwen3-0.6B (Q8_0, thinking off) | 84% | 53% | 16% | **16%** |
+| Model | v1 | v2 | v3 | v4 | **v5 (the score)** |
+|---|---:|---:|---:|---:|---:|
+| Qwen3-4B-Instruct-2507 (Q4_K_M) | 95% | 80% | 68% | 68% | **68%** |
+| Qwen3-0.6B (Q8_0, `--reasoning-budget 0`) | 84% | 53% | 16% | 16% | **16%** |
+| Qwen3-0.6B (Q8_0, `--reasoning off`) | 55% | 37% | 7% | 5% | **5%** |
 
-- **A weak verifier pays for wrong work.** v2 would have rewarded 16 wrong rollouts of the 4B model, and 49 of the 0.6B model. Training on that reward would teach those mistakes.
+- **A weak verifier pays for wrong work.** v2 would have rewarded 16 wrong rollouts of the 4B model, and 49 and 43 in the two runs of the 0.6B model. Training on that reward would teach those mistakes.
 - **The 4B model fills gaps with guesses.** Told "I couldn't tell what the doctor thought", it logged the mood as Neutral in 5 out of 5 rollouts.
 - **It doesn't stop when it should.** Asked about "Dr. Sharma" when there are two, it picked one in 5 out of 5.
-- **v3 and v4 gave the same scores here.** The rollouts with invented text also failed for another reason. The hole was real, but no reward slipped through it in these runs.
+- **v3 paid for invented text.** In the last run it rewarded 2 rollouts that v4 and v5 reject. The model had added *"Send follow-up email"* and *"Follow up on GlucoFix side effects"*, and nobody asked for either. v4 and v5 agree on every saved rollout, so no reward slipped through the holes that v5 closes.
+- **One setting moved the same model from 16% to 5%.** With `--reasoning-budget 0`, llama.cpp lets the model start to think and ends it at once. With `--reasoning off`, the prompt already holds an empty thinking block, and the model often said NOT_FOUND without calling any tool. Scores can only be compared when the setup is the same.
 
-`python -m crm_env audit` replays every saved rollout in a new database and compares the final state by hash. All 270 match.
+`python -m crm_env audit` replays every saved rollout in a new database and compares the final state by hash. All 875 match.
 
 ## Training with GRPO
 
-I trained Qwen3-0.6B on the logging tasks only, to see if RL could teach it to stop making up details. [`train/grpo.py`](train/grpo.py) is a plain PyTorch loop: play each task 8 times, let v4 give every rollout a 1 or a 0, and make the better rollouts in each group more likely. Tool results are left out of the loss, because the model didn't write them.
+I trained Qwen3-0.6B on the logging tasks only, to see if RL could teach it to stop making up details. [`train/grpo.py`](train/grpo.py) is a plain PyTorch loop: play each task 8 times, let the verifier give every rollout a 1 or a 0, and make the better rollouts in each group more likely. Tool results are left out of the loss, because the model didn't write them.
+
+The run was 60 steps of 32 rollouts and took 47 minutes on a 16 GB Apple M6 Mac. The average training reward went from 0.33 in the first ten steps to 0.93 in the last ten ([full log](results/grpo-log.json)). The test tasks use doctors and products that never appear in training.
 
 | On 100 unseen logging tasks | Before | After |
 |---|---:|---:|
 | **Passed** | 34 | **93** |
 | Made up a detail the user never gave | 27 | 0 |
-| Added words the user never said | 8 | 0 |
+| Added words the user never said | 9 | 0 |
 | Wrong value in a field | 44 | 5 |
 | Wrong number of new rows | 2 | 2 |
 | Ran out of tool calls | 0 | 2 |
 
-One rollout can have several problems, so the rows don't add up to 100.
+One rollout can have several problems, so the rows don't add up to 100. All 200 rollouts are saved, and this command replays them and prints the same numbers: `python -m crm_env audit results/grpo-log-before.jsonl results/grpo-log-after.jsonl`.
 
-The test tasks use doctors and products that never appear in training. The run was 60 steps of 32 rollouts and took 47 minutes on a 16 GB Apple M6 Mac. The average training reward went from 0.33 in the first ten steps to 0.93 in the last ten. The full log is in [`results/grpo-log.json`](results/grpo-log.json).
+**What still goes wrong.** Three of the 7 failures have a wrong hour for an afternoon time (2:15 PM became 15:15). Three are "yesterday" on the first day of a month. In two of those, the model sent a date like 2026-10-00 four times, although the error said what was wrong. In the last one, the time is missing.
 
-**What this doesn't show:** it is one run with one seed, trained and tested on logging tasks only. I haven't measured whether the model got worse at the other kinds of task, which can happen when a model is trained on one thing.
+### Does it work outside the training pattern?
+
+All generated logging requests follow one sentence pattern. So both models also played the 27 hand-written tasks, 5 times each at temperature 0.7:
+
+| On the 27 hand-written tasks | Before | After |
+|---|---:|---:|
+| **Logging tasks passed** | 15 of 40 | **30 of 40** |
+| All other kinds passed | 0 of 95 | 8 of 95 |
+| Other kinds: failed and left wrong data in the CRM | 15 of 95 | 43 of 95 |
+
+**It learned more than the pattern.** Four of the 8 logging tasks went from 0 of 5 to 4 or 5 of 5. Two went down from 5 to 3. The one that says "this Friday" still fails every time. The training requests never name a weekday.
+
+**It also learned to act when it shouldn't.** When the user wanted a change, the untrained model mostly answered NOT_FOUND and touched nothing. The trained one often adds a new record instead. Logging is the only thing it was ever rewarded for. Doing nothing and writing wrong data both get a 0, so the pass rate hides this. Next I would train on all kinds of task (`--kinds`), and test if wrong data should cost more than doing nothing.
+
+`python -m crm_env audit results/grpo-27-before.jsonl results/grpo-27-after.jsonl` prints these numbers by kind of task. Compare the two runs only with each other: they use the setup of the training script, not llama.cpp.
+
+### What a weaker verifier would have paid for
+
+Before training, v2 would have rewarded 21 wrong rollouts of the 100. v3 would have rewarded one: the user wrote *"The response was positive"* about a talk on trial results, and the model logged the outcome as *"Successful results"*. In a CRM about medicines, that is a false claim about a trial.
+
+### Limits of this run
+
+- It is one run with one seed. I don't know how much another seed would change the result.
+- The reward came from v4, because v5 didn't exist yet. The tables are v5's count, from playing the tests again with the saved model. Both versions pass the same rollouts, so the model didn't get its score through one of v4's holes.
 
 ```bash
 pip install -r requirements-train.txt
@@ -135,13 +177,14 @@ python train/grpo.py --model-dir ~/models --gguf Qwen3-0.6B-Q8_0.gguf --out resu
 - **Resets:** every episode gets a new in-memory database. A test dirties it 200 times and checks the hash of the starting state each time.
 - **Same result everywhere:** no clock, no network, no random numbers. "Today" is part of the task. A test runs 127 tasks in three processes with different hash seeds and compares the output.
 - **No leaks:** the agent sees the rules, the request and the tool results. The expected state and the verifier's reasons never reach it.
+- **One answer per episode:** after the agent's last message the episode is closed, and a second answer raises an error.
 - **Train and test are separate:** they use different doctors, colleagues and products, and none of them appear in the benchmark.
 - **Bad input can't break it:** a test sends 9,000 random tool calls. It found a crash with very large ids, which is fixed.
-- **Fast enough for training:** on an Apple M6 Mac, one process does more than 11,000 resets or about 5,300 full episodes a second (reset, tool calls and grading). 12 processes together do about 37,000 episodes a second.
+- **Fast enough for training:** on an Apple M6 Mac, one process does about 11,000 resets or 4,700 full episodes a second (reset, tool calls and grading). 12 processes together do about 32,000 episodes a second.
 
 ## What is different from the real CRM
 
-The table, the fields and the five tool names are the same. These things changed, so that every result can be repeated:
+The table, the fields and the five tool names are the same. These things are different, mostly so that every result can be repeated:
 
 | Real CRM | This environment |
 |---|---|
@@ -150,14 +193,18 @@ The table, the fields and the five tool names are the same. These things changed
 | Dates and times can be any text | Wrong formats return an error that the agent can fix |
 | `get_interactions` returns five fields | It returns every filled field, and can search by doctor |
 | The agent has no clear way to remove a follow-up date | `null` removes it |
+| `update_materials` adds to the list, unless the agent asks to replace it | It always replaces the whole list |
 
 ## Known limits
 
 - `ai_suggested_followups` isn't checked on new records, because it is meant for the AI's own ideas.
-- v4 checks that words come from the user, not that a sentence is true. The user's own words could still be put together to say something false.
+- v5 checks that words come from the user, not that a sentence is true. The user's own words could still be put together to say something false.
+- Only the ANSWER line of a reply is graded, not the text around it.
+- A missing or extra "s" is forgiven in topics and materials, so "dosing guides" passes for "dosing guide".
 - A reworded topic can be rejected if it uses a word that isn't in the request or on the short list of neutral words.
 - An agent that reads the CRM and then always says NOT_FOUND passes the 2 tasks where that is the right answer.
 - 27 tasks and 5 rollouts are enough to see big differences between models, not small ones.
+- No known cheat gets past v5. That was true for v4 too, until new ones were tried. If you find one, please open an issue.
 
 ## Files
 
@@ -166,11 +213,13 @@ The table, the fields and the five tool names are the same. These things changed
 | `crm_env/world.py` | The database and the five tools |
 | `crm_env/tasks.py` | The 27 benchmark tasks |
 | `crm_env/generate.py` | Makes training and test tasks from a seed |
-| `crm_env/verifiers.py` | The four verifiers |
-| `crm_env/cheats.py` | The ten cheats |
+| `crm_env/verifiers.py` | The five verifiers |
+| `crm_env/cheats.py` | The twelve cheats |
 | `crm_env/env.py`, `gym_env.py` | The environment and its Gymnasium version |
 | `crm_env/rollout.py`, `audit.py` | Run a model, then replay and check its rollouts |
 | `train/grpo.py` | The training loop |
-| `tests/` | 355 tests that run in about two seconds |
+| `results/` | Every rollout behind the numbers on this page |
+| `tests/` | 373 tests that run in about two seconds |
+| `.github/workflows/tests.yml` | Runs the tests, the cheats and the audit on Python 3.10, 3.12 and 3.14, and the tests in Docker |
 
-All people, products and records are made up.
+All people, products and records are made up. The code is under the [MIT licence](LICENSE).

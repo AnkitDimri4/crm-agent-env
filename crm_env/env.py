@@ -26,7 +26,7 @@ Rules:
 class Grade:
     reward: float       # from the best verifier, the only one that counts
     problems: list      # why it said no; for people reading logs, never for the agent
-    by_verifier: dict   # {"v1": 0 or 1, ..., "v4": 0 or 1}
+    by_verifier: dict   # {"v1": 0 or 1, ..., "v5": 0 or 1}
     state: str          # hash of the final database
 
 
@@ -45,7 +45,7 @@ class CRMEnv:
         self.world = World(self.task.rows)
         self.before = self.world.snapshot()
         self.calls = []
-        self.over = self.out_of_calls = False
+        self.over = self.graded = self.out_of_calls = False
         today = dt.date.fromisoformat(self.task.today)
         return [
             {"role": "system", "content": SYSTEM_PROMPT.format(weekday=f"{today:%A}", today=today)},
@@ -64,10 +64,10 @@ class CRMEnv:
         return result
 
     def finish(self, final=""):
-        """End the episode with the agent's last message and grade it."""
-        if self.world is None:
-            raise RuntimeError("Call reset() first.")
-        self.over = True
+        """End the episode with the agent's last message and grade it. There is no second try."""
+        if self.world is None or self.graded:
+            raise RuntimeError("The episode is over. Call reset() first.")
+        self.over = self.graded = True
         after = self.world.snapshot()
         episode = Episode(self.task, self.before, after, final or "", self.calls)
         problems = {name: verify(episode) for name, verify in VERIFIERS.items()}

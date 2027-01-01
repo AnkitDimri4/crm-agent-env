@@ -32,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from crm_env.audit import name_problem  # noqa: E402
 from crm_env.env import CRMEnv  # noqa: E402
 from crm_env.generate import TEMPLATES, generate  # noqa: E402
+from crm_env.rollout import to_record  # noqa: E402
 
 NEXT_TURN = "<|im_start|>assistant\n<think>\n\n</think>\n\n"  # Qwen3's prompt for a reply without thinking
 
@@ -44,6 +45,7 @@ class Rollout:
     mine: list = field(default_factory=list)    # True for tokens the model wrote
     reward: float = 0.0
     problems: list = field(default_factory=list)
+    record: dict = None                         # the finished episode, in the format that audit.py replays
     done: bool = False
 
 
@@ -126,6 +128,7 @@ class Trainer:
     def grade(self, rollout, final):
         grade = rollout.env.finish(final)
         rollout.reward, rollout.problems, rollout.done = grade.reward, grade.problems, True
+        rollout.record = to_record(rollout.env, grade, final)
         rollout.env.close()
 
     def free_memory(self):
@@ -175,14 +178,18 @@ def load_model(path, source):
     return model
 
 
-def score(trainer, kinds, count):
-    """Passes on unseen test tasks (other doctors, other products), always taking the likeliest token."""
-    result = {}
+def score(trainer, kinds, count, path):
+    """Passes on unseen test tasks (other doctors, other products), always taking the likeliest token.
+
+    Every rollout is saved in `path`, so that audit.py can check the score later."""
+    result, lines = {}, []
     for kind in kinds:
         rollouts = trainer.play([generate("test", seed, kind) for seed in range(count)], temperature=0)
+        lines += [json.dumps(r.record) + "\n" for r in rollouts]
         # In how many rollouts did each problem happen?
         problems = Counter(p for r in rollouts for p in {name_problem(p) for p in r.problems})
         result[kind] = {"passed": int(sum(r.reward for r in rollouts)), "of": count, "problems": dict(problems.most_common())}
+    path.write_text("".join(lines))
     return result
 
 
@@ -210,7 +217,7 @@ def main():
     trainer = Trainer(args)
 
     log = {"settings": {k: str(v) if isinstance(v, Path) else v for k, v in vars(args).items() if k not in ("model_dir", "out", "save")}, "steps": []}
-    log["before"] = score(trainer, kinds, args.test_tasks)
+    log["before"] = score(trainer, kinds, args.test_tasks, args.out.with_name(f"{args.out.stem}-before.jsonl"))
     print("before", log["before"], flush=True)
     for step in range(1, args.steps + 1):
         started = time.time()
@@ -223,7 +230,7 @@ def main():
         args.out.write_text(json.dumps(log, indent=1))
         if args.save and step % 10 == 0:
             trainer.model.save_pretrained(args.save)
-    log["after"] = score(trainer, kinds, args.test_tasks)
+    log["after"] = score(trainer, kinds, args.test_tasks, args.out.with_name(f"{args.out.stem}-after.jsonl"))
     print("after", log["after"], flush=True)
     args.out.write_text(json.dumps(log, indent=1))
 
