@@ -197,4 +197,4 @@ The table, the fields and the five tool names are the same. These things are dif
 | `tests/` | 370 tests that run in about two seconds |
 | `.github/workflows/tests.yml` | Runs the tests, the cheats and the audit on Python 3.10, 3.12 and 3.14, and the tests in Docker |
 
-All people, products and records are made up.
+All people, products and records are made up. The code is under the [MIT licence](LICENSE).
