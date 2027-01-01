@@ -41,9 +41,10 @@ docker build -t crm-agent-env .
 docker run --rm --network none --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --memory 512m --pids-limit 128 crm-agent-env
 ```
 
-Score any model behind an OpenAI-style API (I used llama.cpp):
+Score any model behind an OpenAI-style API. I used llama.cpp:
 
 ```bash
+llama-server -m Qwen3-0.6B-Q8_0.gguf --port 8080 --reasoning-budget 0 -c 32768 --parallel 4
 python -m crm_env eval --base-url http://127.0.0.1:8080/v1 --model my-model --runs 5 --out results/my-model.jsonl
 python -m crm_env audit results/my-model.jsonl
 ```
@@ -111,14 +112,16 @@ A strict verifier can also be wrong in the other direction, so the tests check b
 | Model | v1 | v2 | v3 | v4 | **v5 (the score)** |
 |---|---:|---:|---:|---:|---:|
 | Qwen3-4B-Instruct-2507 (Q4_K_M) | 95% | 80% | 68% | 68% | **68%** |
-| Qwen3-0.6B (Q8_0, thinking off) | 84% | 53% | 16% | 16% | **16%** |
+| Qwen3-0.6B (Q8_0, `--reasoning-budget 0`) | 84% | 53% | 16% | 16% | **16%** |
+| Qwen3-0.6B (Q8_0, `--reasoning off`) | 55% | 37% | 7% | 5% | **5%** |
 
-- **A weak verifier pays for wrong work.** v2 would have rewarded 16 wrong rollouts of the 4B model, and 49 of the 0.6B model. Training on that reward would teach those mistakes.
+- **A weak verifier pays for wrong work.** v2 would have rewarded 16 wrong rollouts of the 4B model, and 49 and 43 in the two runs of the 0.6B model. Training on that reward would teach those mistakes.
 - **The 4B model fills gaps with guesses.** Told "I couldn't tell what the doctor thought", it logged the mood as Neutral in 5 out of 5 rollouts.
 - **It doesn't stop when it should.** Asked about "Dr. Sharma" when there are two, it picked one in 5 out of 5.
-- **v3, v4 and v5 gave the same scores here.** The rollouts with invented text also failed for another reason. The holes were real, but no reward slipped through them in these runs.
+- **v3 paid for invented text.** In the last run it rewarded 2 rollouts that v4 and v5 reject. The model had added *"Send follow-up email"* and *"Follow up on GlucoFix side effects"*, and nobody asked for either. v4 and v5 agree on every saved rollout, so no reward slipped through the holes that v5 closes.
+- **One setting moved the same model from 16% to 5%.** With `--reasoning-budget 0`, llama.cpp lets the model start to think and ends it at once. With `--reasoning off`, the prompt already holds an empty thinking block, and the model often said NOT_FOUND without calling any tool. Scores can only be compared when the setup is the same.
 
-`python -m crm_env audit` replays every saved rollout in a new database and compares the final state by hash. All 270 match.
+`python -m crm_env audit` replays every saved rollout in a new database and compares the final state by hash. All 875 match.
 
 ## Training with GRPO
 
@@ -216,7 +219,7 @@ The table, the fields and the five tool names are the same. These things are dif
 | `crm_env/rollout.py`, `audit.py` | Run a model, then replay and check its rollouts |
 | `train/grpo.py` | The training loop |
 | `results/` | Every rollout behind the numbers on this page |
-| `tests/` | 372 tests that run in about two seconds |
+| `tests/` | 373 tests that run in about two seconds |
 | `.github/workflows/tests.yml` | Runs the tests, the cheats and the audit on Python 3.10, 3.12 and 3.14, and the tests in Docker |
 
 All people, products and records are made up. The code is under the [MIT licence](LICENSE).
