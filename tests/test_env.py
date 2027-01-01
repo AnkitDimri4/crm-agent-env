@@ -170,6 +170,14 @@ def test_the_audit_counts_failures_that_left_wrong_data():
     assert report["wrong_changes"] == {"log": (1, 5)}
 
 
+def test_the_audit_command_says_when_a_log_is_empty(tmp_path, monkeypatch):
+    log = tmp_path / "stopped-early.jsonl"
+    log.write_text("")
+    monkeypatch.setattr("sys.argv", ["crm_env", "audit", str(log)])
+    with pytest.raises(SystemExit, match="stopped-early.jsonl has no rollouts in it"):
+        main()
+
+
 def test_the_audit_command_fails_on_a_changed_log(tmp_path, monkeypatch):
     log = tmp_path / "log.jsonl"
     record = rollout(ScriptedModel(BY_ID["edit_latest"]), BY_ID["edit_latest"])

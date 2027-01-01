@@ -68,6 +68,8 @@ def show(path):
     """Print the report of one log. Returns how many rollouts did not replay to the same result."""
     report = audit(load(path))
     total = report["rollouts"]
+    if not total:
+        sys.exit(f"{path.name} has no rollouts in it")
     print(f"\n{path.name}: {total} rollouts, {len(report['replay_mismatches'])} replay mismatches")
     for name, passed in report["passed"].items():
         print(f"  {name} rewards {passed}/{total} ({passed / total:.0%})")
