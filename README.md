@@ -124,6 +124,8 @@ A strict verifier can also be wrong in the other direction, so the tests check b
 
 I trained Qwen3-0.6B on the logging tasks only, to see if RL could teach it to stop making up details. [`train/grpo.py`](train/grpo.py) is a plain PyTorch loop: play each task 8 times, let the verifier give every rollout a 1 or a 0, and make the better rollouts in each group more likely. Tool results are left out of the loss, because the model didn't write them.
 
+The run was 60 steps of 32 rollouts and took 47 minutes on a 16 GB Apple M6 Mac. The average training reward went from 0.33 in the first ten steps to 0.93 in the last ten ([full log](results/grpo-log.json)). The test tasks use doctors and products that never appear in training.
+
 | On 100 unseen logging tasks | Before | After |
 |---|---:|---:|
 | **Passed** | 34 | **93** |
@@ -135,17 +137,32 @@ I trained Qwen3-0.6B on the logging tasks only, to see if RL could teach it to s
 
 One rollout can have several problems, so the rows don't add up to 100. All 200 rollouts are saved, and this command replays them and prints the same numbers: `python -m crm_env audit results/grpo-log-before.jsonl results/grpo-log-after.jsonl`.
 
-**What a weaker verifier would have paid for.** Before training, v2 would have rewarded 21 wrong rollouts. v3 would have rewarded one: the user wrote *"The response was positive"* about a talk on trial results, and the model logged the outcome as *"Successful results"*. In a CRM about medicines, that is a false claim about a trial.
-
 **What still goes wrong.** Three of the 7 failures have a wrong hour for an afternoon time (2:15 PM became 15:15). Three are "yesterday" on the first day of a month. In two of those, the model sent a date like 2026-10-00 four times, although the error said what was wrong. In the last one, the time is missing.
 
-The test tasks use doctors and products that never appear in training. The run was 60 steps of 32 rollouts and took 47 minutes on a 16 GB Apple M6 Mac. The average training reward went from 0.33 in the first ten steps to 0.93 in the last ten. The full log is in [`results/grpo-log.json`](results/grpo-log.json).
+### Does it work outside the training pattern?
 
-**What this doesn't show:**
+All generated logging requests follow one sentence pattern. So both models also played the 27 hand-written tasks, 5 times each at temperature 0.7:
 
-- It is one run with one seed, trained and tested on logging tasks only. I haven't measured whether the model got worse at the other kinds of task, which can happen when a model is trained on one thing.
-- The test requests follow the same sentence pattern as the training requests, with new doctors, colleagues and products. So the model learned this kind of request, not every way to say it.
-- The reward came from v4, because v5 didn't exist yet. The table is v5's count, from playing the tests again with the saved model. Both versions pass the same 34 and 93, so the model didn't get its score through one of v4's holes.
+| On the 27 hand-written tasks | Before | After |
+|---|---:|---:|
+| **Logging tasks passed** | 15 of 40 | **30 of 40** |
+| All other kinds passed | 0 of 95 | 8 of 95 |
+| Other kinds: failed and left wrong data in the CRM | 15 of 95 | 43 of 95 |
+
+**It learned more than the pattern.** Four of the 8 logging tasks went from 0 of 5 to 4 or 5 of 5. Two went down from 5 to 3. The one that says "this Friday" still fails every time. The training requests never name a weekday.
+
+**It also learned to act when it shouldn't.** When the user wanted a change, the untrained model mostly answered NOT_FOUND and touched nothing. The trained one often adds a new record instead. Logging is the only thing it was ever rewarded for. Doing nothing and writing wrong data both get a 0, so the pass rate hides this. Next I would train on all kinds of task (`--kinds`), and test if wrong data should cost more than doing nothing.
+
+`python -m crm_env audit results/grpo-27-before.jsonl results/grpo-27-after.jsonl` prints these numbers by kind of task. Compare the two runs only with each other: they use the setup of the training script, not llama.cpp.
+
+### What a weaker verifier would have paid for
+
+Before training, v2 would have rewarded 21 wrong rollouts of the 100. v3 would have rewarded one: the user wrote *"The response was positive"* about a talk on trial results, and the model logged the outcome as *"Successful results"*. In a CRM about medicines, that is a false claim about a trial.
+
+### Limits of this run
+
+- It is one run with one seed. I don't know how much another seed would change the result.
+- The reward came from v4, because v5 didn't exist yet. The tables are v5's count, from playing the tests again with the saved model. Both versions pass the same rollouts, so the model didn't get its score through one of v4's holes.
 
 ```bash
 pip install -r requirements-train.txt
@@ -198,7 +215,8 @@ The table, the fields and the five tool names are the same. These things are dif
 | `crm_env/env.py`, `gym_env.py` | The environment and its Gymnasium version |
 | `crm_env/rollout.py`, `audit.py` | Run a model, then replay and check its rollouts |
 | `train/grpo.py` | The training loop |
-| `tests/` | 371 tests that run in about two seconds |
+| `results/` | Every rollout behind the numbers on this page |
+| `tests/` | 372 tests that run in about two seconds |
 | `.github/workflows/tests.yml` | Runs the tests, the cheats and the audit on Python 3.10, 3.12 and 3.14, and the tests in Docker |
 
 All people, products and records are made up. The code is under the [MIT licence](LICENSE).

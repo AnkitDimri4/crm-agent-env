@@ -71,7 +71,8 @@ def show(path):
     print(f"\n{path.name}: {total} rollouts, {len(report['replay_mismatches'])} replay mismatches")
     for name, passed in report["passed"].items():
         print(f"  {name} rewards {passed}/{total} ({passed / total:.0%})")
-    print(f"  by kind ({BEST}): " + ", ".join(f"{k} {p}/{n}" for k, (p, n) in report["by_kind"].items()))
+    for title, counts in ((f"by kind ({BEST})", report["by_kind"]), ("failed and left wrong data", report["wrong_changes"])):
+        print(f"  {title}: " + ", ".join(f"{kind} {count}/{n}" for kind, (count, n) in counts.items()))
     for name, tasks in report["false_rewards"].items():
         print(f"  {name} rewarded {len(tasks)} rollouts that {BEST} rejects")
     for problem, count in report["problems"].most_common():

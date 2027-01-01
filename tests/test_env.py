@@ -154,6 +154,22 @@ def test_the_audit_counts_each_problem_once_per_rollout():
     assert audit([record, record])["problems"] == {"wrong value in a field": 2}
 
 
+def test_the_audit_counts_failures_that_left_wrong_data():
+    task = BY_ID["log_basic"]
+    _, args = task.solution[-1]
+    runs = {
+        "right": task.solution,
+        "wrong record": (("log_interaction", {**args, "date": "2026-01-01"}),),
+        "only an error": (("log_interaction", {**args, "date": "yesterday"}),),
+        "only reading": (("get_interactions", {}),),
+        "nothing": (),
+    }
+    records = [rollout(ScriptedModel(dataclasses.replace(task, solution=calls)), task) for calls in runs.values()]
+    report = audit(records)
+    assert report["by_kind"] == {"log": (1, 5)}
+    assert report["wrong_changes"] == {"log": (1, 5)}
+
+
 def test_the_audit_command_fails_on_a_changed_log(tmp_path, monkeypatch):
     log = tmp_path / "log.jsonl"
     record = rollout(ScriptedModel(BY_ID["edit_latest"]), BY_ID["edit_latest"])

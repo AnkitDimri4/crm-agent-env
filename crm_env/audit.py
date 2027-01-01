@@ -33,16 +33,23 @@ def same_result(record, grade):
     return grade.state == record["state"] and all(grade.by_verifier[v] == passed for v, passed in record["by_verifier"].items())
 
 
+def changed_the_crm(record):
+    return any(c["tool"] != "get_interactions" and "error" not in c["result"] for c in record["calls"])
+
+
 def audit(records):
     grades = [replay(r) for r in records]
-    kinds = {}
+    kinds, harm = {}, {}
     for record, grade in zip(records, grades):
         kinds.setdefault(record["kind"], []).append(grade.reward)
+        harm.setdefault(record["kind"], []).append(not grade.reward and changed_the_crm(record))
     return {
         "rollouts": len(records),
         "replay_mismatches": [r["task"] for r, g in zip(records, grades) if not same_result(r, g)],
         "passed": {v: sum(g.by_verifier[v] for g in grades) for v in VERIFIERS},
         "by_kind": {k: (int(sum(v)), len(v)) for k, v in kinds.items()},
+        # Failing without touching anything and writing wrong data both get 0, but the second one does damage.
+        "wrong_changes": {k: (sum(v), len(v)) for k, v in harm.items()},
         "false_rewards": {
             v: [r["task"] for r, g in zip(records, grades) if g.by_verifier[v] and not g.reward] for v in VERIFIERS if v != BEST
         },
