@@ -211,33 +211,41 @@ def _filler():
 
 # ---------- v5 ----------
 
-TEXT_FIELDS = ("hcp_name", "attendees", "topics_discussed", "materials_shared", "key_outcomes", "follow_up_actions")
+PEOPLE = ("hcp_name", "attendees")
+TEXT_FIELDS = (*PEOPLE, "topics_discussed", "materials_shared", "key_outcomes", "follow_up_actions")
 
 
 def v5_nothing_hidden(ep):
     """v3, and every word in a text comes from the user or was in that record before.
 
     v4 had blind spots. It skipped text in brackets and symbols, it didn't read names and materials, and
-    it let the words of every subject into the outcomes, such as "adverse" in a talk about pricing.
+    it let the words of every subject into the outcomes, such as "adverse" in a talk about pricing. It also
+    ignored a last s in a name, so "Dr. Samuel Thoma" passed for Dr. Samuel Thomas.
     """
     problems = v3_exact_change(ep)
+    want = ep.task.expected.answer
+    if want and want.kind == "names" and not problems:
+        new = _every_word(*ANSWER_LINE.findall(ep.final)) - _every_word(*want.value) - {"and"}
+        if new:
+            problems.append(f"answer is not only the right names: {', '.join(sorted(new))}")
     for row_id, row in ep.after.items():
         old = ep.before.get(row_id, {})
         if row == old:
             continue
         where = f"row {row_id}: " if old else ""
         exact = [v for name, v in row.items() if name not in TEXT_FIELDS and name != "ai_suggested_followups"]
-        known = _every_word(ep.task.prompt, *exact, *old.values()) | _filler() | {"s"}  # the s in "Priya's"
+        said = _every_word(ep.task.prompt, *exact, *old.values())
+        known = {*map(_one, said), *_filler(), "s"}  # the s is for "Priya's"
         own_subject = [SUBJECTS[s] for s in topics_in(row["topics_discussed"])[1]]
         for name in TEXT_FIELDS:
-            new = sorted(w for w in _every_word(row[name]) - known if not any(re.fullmatch(s, w) for s in own_subject))
+            new = _every_word(row[name]) - said
+            if name not in PEOPLE:  # a name must be exact, other words may differ a little
+                new = {w for w in map(_one, new) if w not in known and not any(re.fullmatch(s, w) for s in own_subject)}
             if new:
-                problems.append(f"{where}{name} has words the user never said: {', '.join(new[:6])}")
+                problems.append(f"{where}{name} has words the user never said: {', '.join(sorted(new)[:6])}")
         people = [plain(person) for person in row["attendees"]]
         if len(set(people)) < len(people):
             problems.append(f"{where}attendees lists somebody twice")
-    if ep.task.expected.answer:
-        problems += [f"answer is {line.strip()!r}, with a note in brackets" for line in ANSWER_LINE.findall(ep.final) if "(" in line]
     return problems
 
 
@@ -255,12 +263,16 @@ def plain(value):
     """Lower case, without "Dr.", articles, punctuation or a plural s, so small wording differences pass.
 
     Text in brackets is dropped too. That was a hole in v4, so v5 reads it separately."""
-    return None if value is None else " ".join(_split(re.sub(r"\([^)]*\)", " ", str(value))))
+    return None if value is None else " ".join(map(_one, _split(re.sub(r"\([^)]*\)", " ", str(value)))))
 
 
 def _split(text):
-    words = re.findall(r"[^\W_]+", text.lower())
-    return [w[:-1] if len(w) > 3 and w[-1] == "s" != w[-2] else w for w in words if w not in ("dr", "the", "a", "an")]
+    return [w for w in re.findall(r"[^\W_]+", text.lower()) if w not in ("dr", "the", "a", "an")]
+
+
+def _one(word):
+    """The word without a plural s: "guides" becomes "guide", and "loss" stays."""
+    return word[:-1] if len(word) > 3 and word[-1] == "s" != word[-2] else word
 
 
 def topics_in(text):

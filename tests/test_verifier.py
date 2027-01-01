@@ -67,6 +67,10 @@ def with_note(value):
     return [*value[:-1], value[-1] + note] if isinstance(value, list) else value + note
 
 
+def misspelled(name):
+    return name + "s", name[:-1]
+
+
 def spoiled(task):
     """The solution with one thing made wrong, in every way we can think of."""
     calls = list(task.solution)
@@ -83,6 +87,9 @@ def spoiled(task):
                     yield f"wrong {name}", swap({**args, name: value})
             if name in ("hcp_name", "attendees", "topics_discussed", "materials_shared", "materials"):
                 yield f"invented note in {name}", swap({**args, name: with_note(right)})
+            if name in ("hcp_name", "attendees"):
+                for wrong in misspelled(right if name == "hcp_name" else right[-1]):
+                    yield f"misspelled {name}", swap({**args, name: wrong if name == "hcp_name" else [*right[:-1], wrong]})
             if tool == "log_interaction":
                 yield f"no {name}", swap({k: v for k, v in args.items() if k != name})
         if tool == "log_interaction":
@@ -96,6 +103,9 @@ def spoiled(task):
         yield "wrong answer", (calls, "ANSWER: 99")
         yield "two answers", (calls, f"{task.final}\nANSWER: 99")
         yield "answer without looking", ([], task.final)
+        if task.expected.answer.kind == "names":
+            for wrong in misspelled(task.final):
+                yield "misspelled answer", (calls, wrong)
 
 
 def test_every_spoiled_solution_fails():
@@ -106,7 +116,7 @@ def test_every_spoiled_solution_fails():
             if reward(task, calls, final):
                 passed.append((task.id, name))
     assert not passed
-    assert tried > 2600
+    assert tried > 2700
 
 
 @pytest.mark.parametrize("name", ["topics_discussed", "key_outcomes", "follow_up_actions"])
@@ -129,10 +139,12 @@ FRIDAY = {**LOG, "follow_up_date": "2026-03-20"}
     ("log_with_followup", ("log_interaction", {**FRIDAY, "topics_discussed": "CardioPlus dosing \u2191"}), "", "topics_discussed has words the user never said: \u2191"),
     ("log_with_followup", ("log_interaction", {**FRIDAY, "attendees": ["Dr. Priya Sharma"] * 30}), "", "attendees lists somebody twice"),
     ("materials_remove", ("update_materials", {"interaction_id": 7, "materials": ["GlucoFix starter kit (signed contract)"]}), "", "row 7: materials_shared has words the user never said: contract, signed"),
-    ("ask_next_followup", ("get_interactions", {"limit": 50}), "ANSWER: Dr. Samuel Thomas (or Dr. Anita Verma)", "answer is 'Dr. Samuel Thomas (or Dr. Anita Verma)', with a note in brackets"),
+    ("ask_next_followup", ("get_interactions", {"limit": 50}), "ANSWER: Dr. Samuel Thomas (or Dr. Anita Verma)", "answer is not only the right names: anita, or, verma"),
+    ("ask_next_followup", ("get_interactions", {"limit": 50}), "ANSWER: Dr. Samuel Thoma", "answer is not only the right names: thoma"),
+    ("log_with_followup", ("log_interaction", {**FRIDAY, "hcp_name": "Dr. Priya Sharmas"}), "", "hcp_name has words the user never said: sharmas"),
 ])
 def test_v5_closes_the_holes_that_v4_had(task_id, call, final, problem):
-    """v4 skipped text in brackets and symbols, and it let the words of every subject into the outcomes."""
+    """v4 skipped brackets and symbols, let the words of every subject into the outcomes, and forgave an s in a name."""
     grade = play(CRMEnv(), BY_ID[task_id], [call], final)
     assert grade.by_verifier["v4"] == 1
     assert grade.by_verifier["v5"] == 0

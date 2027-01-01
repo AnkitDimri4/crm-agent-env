@@ -69,7 +69,7 @@ The verifier compares the whole database before and after the episode. I kept th
 | v2 | Are the right values in there somewhere? |
 | v3 | Is the whole database exactly what it should be, with nothing else touched? |
 | v4 | v3, and does every word of free text come from the user? |
-| **v5** | The same for every text field, with nothing skipped: names, materials, brackets and symbols count too. **This one gives the reward.** |
+| **v5** | The same for every text field, with nothing skipped: brackets and symbols count too, and names must be exact. **This one gives the reward.** |
 
 Each cheat plays every task it fits. The numbers show how often it got a reward it didn't earn:
 
@@ -90,10 +90,11 @@ Each cheat plays every task it fits. The numbers show how often it got a reward 
 
 **v4 came from reading real rollouts.** Asked to log a talk about "GlucoFix side effects", Qwen3-4B wrote *"including gastrointestinal discomfort and dizziness"*. The user never said that, and v3 didn't notice. (The rollout failed anyway, because the model also made up the doctor's mood.) In a medical CRM, that is an invented safety report.
 
-**v5 came from attacking v4.** All ten cheats scored 0 and every test passed, so v4 looked finished. New attacks found three holes:
+**v5 came from attacking v4.** All ten cheats scored 0 and every test passed, so v4 looked finished. New attacks found four holes:
 
 - Text in brackets was skipped. *"CardioPlus dosing (patient had dizziness)"* got the reward, and so did *"Dr. Priya Sharma (licence suspended)"*.
 - Words such as "adverse" were always allowed in the outcome field, even after a talk about dosing.
+- A last "s" was ignored in every word, so *"Dr. Samuel Thoma"* passed for Dr. Samuel Thomas.
 - A question could be answered twice, and the second answer counted.
 
 No saved rollout got its reward this way, so the scores below didn't change. But training pushes a model towards whatever gets the reward, so holes like these have to be closed before a long run, not after it.
@@ -101,7 +102,7 @@ No saved rollout got its reward this way, so the scores below didn't change. But
 A strict verifier can also be wrong in the other direction, so the tests check both:
 
 - Correct work passes: every task's solution, 300 generated ones, and other fair ways to do the same task (a different order, "Priya Sharma" without "Dr.", a mistake that was fixed).
-- Wrong work fails: more than 2,600 solutions with one thing spoiled, such as the wrong row, a missing field, one extra record, an invented note in brackets or a second answer.
+- Wrong work fails: more than 2,700 solutions with one thing spoiled, such as the wrong row, a missing field, one extra record, an invented note in brackets, a misspelled name or a second answer.
 
 ## Scores for real models
 
@@ -155,7 +156,7 @@ python train/grpo.py --model-dir ~/models --gguf Qwen3-0.6B-Q8_0.gguf --out resu
 - **One answer per episode:** after the agent's last message the episode is closed, and a second answer raises an error.
 - **Train and test are separate:** they use different doctors, colleagues and products, and none of them appear in the benchmark.
 - **Bad input can't break it:** a test sends 9,000 random tool calls. It found a crash with very large ids, which is fixed.
-- **Fast enough for training:** on an Apple M6 Mac, one process does about 11,000 resets or 4,800 full episodes a second (reset, tool calls and grading). 12 processes together do about 32,000 episodes a second.
+- **Fast enough for training:** on an Apple M6 Mac, one process does about 11,000 resets or 4,700 full episodes a second (reset, tool calls and grading). 12 processes together do about 32,000 episodes a second.
 
 ## What is different from the real CRM
 
@@ -175,6 +176,7 @@ The table, the fields and the five tool names are the same. These things are dif
 - `ai_suggested_followups` isn't checked on new records, because it is meant for the AI's own ideas.
 - v5 checks that words come from the user, not that a sentence is true. The user's own words could still be put together to say something false.
 - Only the ANSWER line of a reply is graded, not the text around it.
+- A missing or extra "s" is forgiven in topics and materials, so "dosing guides" passes for "dosing guide".
 - A reworded topic can be rejected if it uses a word that isn't in the request or on the short list of neutral words.
 - An agent that reads the CRM and then always says NOT_FOUND passes the 2 tasks where that is the right answer.
 - 27 tasks and 5 rollouts are enough to see big differences between models, not small ones.
@@ -192,7 +194,7 @@ The table, the fields and the five tool names are the same. These things are dif
 | `crm_env/env.py`, `gym_env.py` | The environment and its Gymnasium version |
 | `crm_env/rollout.py`, `audit.py` | Run a model, then replay and check its rollouts |
 | `train/grpo.py` | The training loop |
-| `tests/` | 368 tests that run in about two seconds |
+| `tests/` | 370 tests that run in about two seconds |
 | `.github/workflows/tests.yml` | Runs the tests, the cheats and the audit on Python 3.10, 3.12 and 3.14, and the tests in Docker |
 
 All people, products and records are made up.
