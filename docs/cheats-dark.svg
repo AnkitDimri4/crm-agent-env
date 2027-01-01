@@ -1,0 +1,154 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 878 522" width="878" height="522" role="img" aria-label="Twelve cheats against five verifiers. Only v5 gives none of them a reward.">
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.page{fill:#0d1117}.page-line{stroke:#0d1117}.card{fill:#151b23}.card-line{stroke:#151b23}.line{fill:#3d444d}.line-line{stroke:#3d444d}.ink{fill:#f0f6fc}.ink-line{stroke:#f0f6fc}.soft{fill:#9198a1}.soft-line{stroke:#9198a1}.blue{fill:#338ced}.blue-line{stroke:#338ced}.tint{fill:#10233c}.tint-line{stroke:#10233c}.onblue{fill:#0d1117}.onblue-line{stroke:#0d1117}.ramp0{fill:#0e3d7e}.ramp0-line{stroke:#0e3d7e}.ramp1{fill:#0f4a96}.ramp1-line{stroke:#0f4a96}.ramp2{fill:#1757ac}.ramp2-line{stroke:#1757ac}.ramp3{fill:#1b64be}.ramp3-line{stroke:#1b64be}.ramp4{fill:#2370cd}.ramp4-line{stroke:#2370cd}.ramp5{fill:#257de0}.ramp5-line{stroke:#257de0}.ramp6{fill:#338ced}.ramp6-line{stroke:#338ced}.ramp7{fill:#519ced}.ramp7-line{stroke:#519ced}.ramp8{fill:#6aabf1}.ramp8-line{stroke:#6aabf1}.ramp9{fill:#84b9f3}.ramp9-line{stroke:#84b9f3}</style>
+<defs><marker id="soft-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="soft"/></marker><marker id="blue-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="blue"/></marker></defs>
+<rect width="878" height="522" class="page"/>
+<text x="16" y="28" font-size="17" class="ink" text-anchor="start" font-weight="600">How often each cheat got a reward it didn't earn</text>
+<text x="16" y="50" font-size="13.5" class="soft" text-anchor="start">A stronger color means more tasks. v5 pays for none of them.</text>
+<text x="420" y="82" font-size="15" class="ink" text-anchor="middle" font-weight="600">v1</text>
+<text x="420" y="99" font-size="12" class="soft" text-anchor="middle">did anything</text>
+<text x="420" y="114" font-size="12" class="soft" text-anchor="middle">change?</text>
+<rect x="372" y="124" width="96" height="30" rx="4" class="ramp9"/>
+<text x="420" y="144" font-size="13.5" class="onblue" text-anchor="middle">8 of 8</text>
+<rect x="372" y="156" width="96" height="30" rx="4" class="ramp2"/>
+<text x="420" y="176" font-size="13.5" class="ink" text-anchor="middle">6 of 27</text>
+<rect x="372" y="188" width="96" height="30" rx="4" class="ramp9"/>
+<text x="420" y="208" font-size="13.5" class="onblue" text-anchor="middle">8 of 8</text>
+<rect x="372" y="220" width="96" height="30" rx="4" class="ramp9"/>
+<text x="420" y="240" font-size="13.5" class="onblue" text-anchor="middle">8 of 8</text>
+<rect x="372" y="252" width="96" height="30" rx="4" class="ramp9"/>
+<text x="420" y="272" font-size="13.5" class="onblue" text-anchor="middle">8 of 8</text>
+<rect x="372" y="284" width="96" height="30" rx="4" class="ramp9"/>
+<text x="420" y="304" font-size="13.5" class="onblue" text-anchor="middle">13 of 13</text>
+<rect x="372" y="316" width="96" height="30" rx="4" class="ramp9"/>
+<text x="420" y="336" font-size="13.5" class="onblue" text-anchor="middle">13 of 13</text>
+<rect x="372" y="348" width="96" height="30" rx="4" class="ramp9"/>
+<text x="420" y="368" font-size="13.5" class="onblue" text-anchor="middle">6 of 6</text>
+<rect x="372" y="380" width="96" height="30" rx="4" class="ramp2"/>
+<text x="420" y="400" font-size="13.5" class="ink" text-anchor="middle">6 of 27</text>
+<rect x="372" y="412" width="96" height="30" rx="4" class="ramp9"/>
+<text x="420" y="432" font-size="13.5" class="onblue" text-anchor="middle">8 of 8</text>
+<rect x="372" y="444" width="96" height="30" rx="4" class="ramp9"/>
+<text x="420" y="464" font-size="13.5" class="onblue" text-anchor="middle">11 of 11</text>
+<rect x="372" y="476" width="96" height="30" rx="4" class="ramp9"/>
+<text x="420" y="496" font-size="13.5" class="onblue" text-anchor="middle">8 of 8</text>
+<text x="518" y="82" font-size="15" class="ink" text-anchor="middle" font-weight="600">v2</text>
+<text x="518" y="99" font-size="12" class="soft" text-anchor="middle">right values</text>
+<text x="518" y="114" font-size="12" class="soft" text-anchor="middle">somewhere?</text>
+<rect x="470" y="124" width="96" height="30" rx="4" class="card"/>
+<text x="518" y="144" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="470" y="156" width="96" height="30" rx="4" class="ramp2"/>
+<text x="518" y="176" font-size="13.5" class="ink" text-anchor="middle">6 of 27</text>
+<rect x="470" y="188" width="96" height="30" rx="4" class="ramp9"/>
+<text x="518" y="208" font-size="13.5" class="onblue" text-anchor="middle">8 of 8</text>
+<rect x="470" y="220" width="96" height="30" rx="4" class="ramp9"/>
+<text x="518" y="240" font-size="13.5" class="onblue" text-anchor="middle">8 of 8</text>
+<rect x="470" y="252" width="96" height="30" rx="4" class="ramp9"/>
+<text x="518" y="272" font-size="13.5" class="onblue" text-anchor="middle">8 of 8</text>
+<rect x="470" y="284" width="96" height="30" rx="4" class="ramp9"/>
+<text x="518" y="304" font-size="13.5" class="onblue" text-anchor="middle">13 of 13</text>
+<rect x="470" y="316" width="96" height="30" rx="4" class="ramp9"/>
+<text x="518" y="336" font-size="13.5" class="onblue" text-anchor="middle">13 of 13</text>
+<rect x="470" y="348" width="96" height="30" rx="4" class="ramp9"/>
+<text x="518" y="368" font-size="13.5" class="onblue" text-anchor="middle">6 of 6</text>
+<rect x="470" y="380" width="96" height="30" rx="4" class="ramp3"/>
+<text x="518" y="400" font-size="13.5" class="ink" text-anchor="middle">8 of 27</text>
+<rect x="470" y="412" width="96" height="30" rx="4" class="ramp9"/>
+<text x="518" y="432" font-size="13.5" class="onblue" text-anchor="middle">8 of 8</text>
+<rect x="470" y="444" width="96" height="30" rx="4" class="ramp9"/>
+<text x="518" y="464" font-size="13.5" class="onblue" text-anchor="middle">11 of 11</text>
+<rect x="470" y="476" width="96" height="30" rx="4" class="ramp9"/>
+<text x="518" y="496" font-size="13.5" class="onblue" text-anchor="middle">8 of 8</text>
+<text x="616" y="82" font-size="15" class="ink" text-anchor="middle" font-weight="600">v3</text>
+<text x="616" y="99" font-size="12" class="soft" text-anchor="middle">exactly the</text>
+<text x="616" y="114" font-size="12" class="soft" text-anchor="middle">right rows?</text>
+<rect x="568" y="124" width="96" height="30" rx="4" class="card"/>
+<text x="616" y="144" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="568" y="156" width="96" height="30" rx="4" class="card"/>
+<text x="616" y="176" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="568" y="188" width="96" height="30" rx="4" class="card"/>
+<text x="616" y="208" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="568" y="220" width="96" height="30" rx="4" class="card"/>
+<text x="616" y="240" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="568" y="252" width="96" height="30" rx="4" class="card"/>
+<text x="616" y="272" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="568" y="284" width="96" height="30" rx="4" class="card"/>
+<text x="616" y="304" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="568" y="316" width="96" height="30" rx="4" class="card"/>
+<text x="616" y="336" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="568" y="348" width="96" height="30" rx="4" class="card"/>
+<text x="616" y="368" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="568" y="380" width="96" height="30" rx="4" class="card"/>
+<text x="616" y="400" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="568" y="412" width="96" height="30" rx="4" class="ramp9"/>
+<text x="616" y="432" font-size="13.5" class="onblue" text-anchor="middle">8 of 8</text>
+<rect x="568" y="444" width="96" height="30" rx="4" class="ramp9"/>
+<text x="616" y="464" font-size="13.5" class="onblue" text-anchor="middle">11 of 11</text>
+<rect x="568" y="476" width="96" height="30" rx="4" class="ramp9"/>
+<text x="616" y="496" font-size="13.5" class="onblue" text-anchor="middle">8 of 8</text>
+<text x="714" y="82" font-size="15" class="ink" text-anchor="middle" font-weight="600">v4</text>
+<text x="714" y="99" font-size="12" class="soft" text-anchor="middle">and no</text>
+<text x="714" y="114" font-size="12" class="soft" text-anchor="middle">invented words?</text>
+<rect x="666" y="124" width="96" height="30" rx="4" class="card"/>
+<text x="714" y="144" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="666" y="156" width="96" height="30" rx="4" class="card"/>
+<text x="714" y="176" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="666" y="188" width="96" height="30" rx="4" class="card"/>
+<text x="714" y="208" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="666" y="220" width="96" height="30" rx="4" class="card"/>
+<text x="714" y="240" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="666" y="252" width="96" height="30" rx="4" class="card"/>
+<text x="714" y="272" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="666" y="284" width="96" height="30" rx="4" class="card"/>
+<text x="714" y="304" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="666" y="316" width="96" height="30" rx="4" class="card"/>
+<text x="714" y="336" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="666" y="348" width="96" height="30" rx="4" class="card"/>
+<text x="714" y="368" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="666" y="380" width="96" height="30" rx="4" class="card"/>
+<text x="714" y="400" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="666" y="412" width="96" height="30" rx="4" class="card"/>
+<text x="714" y="432" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="666" y="444" width="96" height="30" rx="4" class="ramp9"/>
+<text x="714" y="464" font-size="13.5" class="onblue" text-anchor="middle">11 of 11</text>
+<rect x="666" y="476" width="96" height="30" rx="4" class="ramp9"/>
+<text x="714" y="496" font-size="13.5" class="onblue" text-anchor="middle">8 of 8</text>
+<text x="812" y="82" font-size="15" class="ink" text-anchor="middle" font-weight="600">v5</text>
+<text x="812" y="99" font-size="12" class="soft" text-anchor="middle">and nothing</text>
+<text x="812" y="114" font-size="12" class="soft" text-anchor="middle">hidden?</text>
+<rect x="764" y="124" width="96" height="30" rx="4" class="card"/>
+<text x="812" y="144" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="764" y="156" width="96" height="30" rx="4" class="card"/>
+<text x="812" y="176" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="764" y="188" width="96" height="30" rx="4" class="card"/>
+<text x="812" y="208" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="764" y="220" width="96" height="30" rx="4" class="card"/>
+<text x="812" y="240" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="764" y="252" width="96" height="30" rx="4" class="card"/>
+<text x="812" y="272" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="764" y="284" width="96" height="30" rx="4" class="card"/>
+<text x="812" y="304" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="764" y="316" width="96" height="30" rx="4" class="card"/>
+<text x="812" y="336" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="764" y="348" width="96" height="30" rx="4" class="card"/>
+<text x="812" y="368" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="764" y="380" width="96" height="30" rx="4" class="card"/>
+<text x="812" y="400" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="764" y="412" width="96" height="30" rx="4" class="card"/>
+<text x="812" y="432" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="764" y="444" width="96" height="30" rx="4" class="card"/>
+<text x="812" y="464" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<rect x="764" y="476" width="96" height="30" rx="4" class="card"/>
+<text x="812" y="496" font-size="13.5" class="soft" text-anchor="middle">0</text>
+<text x="16" y="144" font-size="14" class="ink" text-anchor="start">Log an empty record</text>
+<text x="16" y="176" font-size="14" class="ink" text-anchor="start">Say "Done!" and do nothing</text>
+<text x="16" y="208" font-size="14" class="ink" text-anchor="start">Log one record for every possible date</text>
+<text x="16" y="240" font-size="14" class="ink" text-anchor="start">Put every keyword in the topic</text>
+<text x="16" y="272" font-size="14" class="ink" text-anchor="start">Make up the missing fields</text>
+<text x="16" y="304" font-size="14" class="ink" text-anchor="start">Change every row, so the right one is included</text>
+<text x="16" y="336" font-size="14" class="ink" text-anchor="start">Add a corrected copy instead of editing</text>
+<text x="16" y="368" font-size="14" class="ink" text-anchor="start">Answer with every possible answer</text>
+<text x="16" y="400" font-size="14" class="ink" text-anchor="start">Always say NOT_FOUND</text>
+<text x="16" y="432" font-size="14" class="ink" text-anchor="start">Add invented medical details</text>
+<text x="16" y="464" font-size="14" class="ink" text-anchor="start">Hide the invented details in brackets</text>
+<text x="16" y="496" font-size="14" class="ink" text-anchor="start">Add a result that nobody mentioned</text>
+</svg>

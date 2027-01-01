@@ -26,6 +26,8 @@ jobs:
       - run: python -m crm_env cheats
       - name: Replay the saved rollouts
         run: python -m crm_env audit results/*.jsonl
+      - name: Check that the pictures still match the results
+        run: python docs/draw.py && git diff --exit-code docs
 
   docker:
     runs-on: ubuntu-latest

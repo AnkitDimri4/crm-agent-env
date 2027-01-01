@@ -1,0 +1,92 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 348" width="860" height="348" role="img" aria-label="The average reward rises from 0.33 in the first ten steps to 0.93 in the last ten.">
+<style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif}.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}.page{fill:#ffffff}.page-line{stroke:#ffffff}.card{fill:#f6f8fa}.card-line{stroke:#f6f8fa}.line{fill:#d1d9e0}.line-line{stroke:#d1d9e0}.ink{fill:#1f2328}.ink-line{stroke:#1f2328}.soft{fill:#59636e}.soft-line{stroke:#59636e}.blue{fill:#257de0}.blue-line{stroke:#257de0}.tint{fill:#eaf3fe}.tint-line{stroke:#eaf3fe}.onblue{fill:#ffffff}.onblue-line{stroke:#ffffff}.ramp0{fill:#cce3fd}.ramp0-line{stroke:#cce3fd}.ramp1{fill:#b6d5f8}.ramp1-line{stroke:#b6d5f8}.ramp2{fill:#9dc8f7}.ramp2-line{stroke:#9dc8f7}.ramp3{fill:#84b9f3}.ramp3-line{stroke:#84b9f3}.ramp4{fill:#6aabf1}.ramp4-line{stroke:#6aabf1}.ramp5{fill:#519ced}.ramp5-line{stroke:#519ced}.ramp6{fill:#338ced}.ramp6-line{stroke:#338ced}.ramp7{fill:#257de0}.ramp7-line{stroke:#257de0}.ramp8{fill:#2370cd}.ramp8-line{stroke:#2370cd}.ramp9{fill:#1b64be}.ramp9-line{stroke:#1b64be}</style>
+<defs><marker id="soft-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="soft"/></marker><marker id="blue-tip" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" class="blue"/></marker></defs>
+<rect width="860" height="348" class="page"/>
+<text x="16" y="28" font-size="17" class="ink" text-anchor="start" font-weight="600">The reward during training</text>
+<text x="16" y="50" font-size="13.5" class="soft" text-anchor="start">Qwen3-0.6B on logging tasks, 60 steps of 32 rollouts</text>
+<circle cx="570" cy="46" r="4" class="blue" opacity="0.45"/>
+<text x="582" y="50" font-size="13" class="soft" text-anchor="start">one step</text>
+<path d="M660 46H686" class="blue-line" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<text x="694" y="50" font-size="13" class="soft" text-anchor="start">average of 10 steps</text>
+<path d="M48 290H780" class="line-line"/>
+<text x="38" y="294" font-size="12.5" class="soft" text-anchor="end">0</text>
+<path d="M48 190.0H780" class="line-line"/>
+<text x="38" y="194.0" font-size="12.5" class="soft" text-anchor="end">0.5</text>
+<path d="M48 90H780" class="line-line"/>
+<text x="38" y="94" font-size="12.5" class="soft" text-anchor="end">1</text>
+<text x="60" y="312" font-size="12.5" class="soft" text-anchor="middle">1</text>
+<text x="168" y="312" font-size="12.5" class="soft" text-anchor="middle">10</text>
+<text x="288" y="312" font-size="12.5" class="soft" text-anchor="middle">20</text>
+<text x="408" y="312" font-size="12.5" class="soft" text-anchor="middle">30</text>
+<text x="528" y="312" font-size="12.5" class="soft" text-anchor="middle">40</text>
+<text x="648" y="312" font-size="12.5" class="soft" text-anchor="middle">50</text>
+<text x="768" y="312" font-size="12.5" class="soft" text-anchor="middle">60</text>
+<text x="414" y="334" font-size="12.5" class="soft" text-anchor="middle">training step</text>
+<circle cx="60" cy="240.0" r="4" class="blue" opacity="0.45"/>
+<circle cx="72" cy="233.8" r="4" class="blue" opacity="0.45"/>
+<circle cx="84" cy="252.5" r="4" class="blue" opacity="0.45"/>
+<circle cx="96" cy="252.5" r="4" class="blue" opacity="0.45"/>
+<circle cx="108" cy="202.5" r="4" class="blue" opacity="0.45"/>
+<circle cx="120" cy="246.2" r="4" class="blue" opacity="0.45"/>
+<circle cx="132" cy="227.5" r="4" class="blue" opacity="0.45"/>
+<circle cx="144" cy="165.0" r="4" class="blue" opacity="0.45"/>
+<circle cx="156" cy="190.0" r="4" class="blue" opacity="0.45"/>
+<circle cx="168" cy="233.8" r="4" class="blue" opacity="0.45"/>
+<circle cx="180" cy="196.2" r="4" class="blue" opacity="0.45"/>
+<circle cx="192" cy="177.5" r="4" class="blue" opacity="0.45"/>
+<circle cx="204" cy="152.5" r="4" class="blue" opacity="0.45"/>
+<circle cx="216" cy="158.8" r="4" class="blue" opacity="0.45"/>
+<circle cx="228" cy="127.5" r="4" class="blue" opacity="0.45"/>
+<circle cx="240" cy="171.2" r="4" class="blue" opacity="0.45"/>
+<circle cx="252" cy="108.8" r="4" class="blue" opacity="0.45"/>
+<circle cx="264" cy="146.2" r="4" class="blue" opacity="0.45"/>
+<circle cx="276" cy="196.2" r="4" class="blue" opacity="0.45"/>
+<circle cx="288" cy="108.8" r="4" class="blue" opacity="0.45"/>
+<circle cx="300" cy="102.5" r="4" class="blue" opacity="0.45"/>
+<circle cx="312" cy="121.2" r="4" class="blue" opacity="0.45"/>
+<circle cx="324" cy="115.0" r="4" class="blue" opacity="0.45"/>
+<circle cx="336" cy="152.5" r="4" class="blue" opacity="0.45"/>
+<circle cx="348" cy="96.2" r="4" class="blue" opacity="0.45"/>
+<circle cx="360" cy="108.8" r="4" class="blue" opacity="0.45"/>
+<circle cx="372" cy="102.5" r="4" class="blue" opacity="0.45"/>
+<circle cx="384" cy="140.0" r="4" class="blue" opacity="0.45"/>
+<circle cx="396" cy="140.0" r="4" class="blue" opacity="0.45"/>
+<circle cx="408" cy="96.2" r="4" class="blue" opacity="0.45"/>
+<circle cx="420" cy="133.8" r="4" class="blue" opacity="0.45"/>
+<circle cx="432" cy="90.0" r="4" class="blue" opacity="0.45"/>
+<circle cx="444" cy="96.2" r="4" class="blue" opacity="0.45"/>
+<circle cx="456" cy="90.0" r="4" class="blue" opacity="0.45"/>
+<circle cx="468" cy="90.0" r="4" class="blue" opacity="0.45"/>
+<circle cx="480" cy="90.0" r="4" class="blue" opacity="0.45"/>
+<circle cx="492" cy="96.2" r="4" class="blue" opacity="0.45"/>
+<circle cx="504" cy="90.0" r="4" class="blue" opacity="0.45"/>
+<circle cx="516" cy="96.2" r="4" class="blue" opacity="0.45"/>
+<circle cx="528" cy="90.0" r="4" class="blue" opacity="0.45"/>
+<circle cx="540" cy="90.0" r="4" class="blue" opacity="0.45"/>
+<circle cx="552" cy="90.0" r="4" class="blue" opacity="0.45"/>
+<circle cx="564" cy="96.2" r="4" class="blue" opacity="0.45"/>
+<circle cx="576" cy="90.0" r="4" class="blue" opacity="0.45"/>
+<circle cx="588" cy="90.0" r="4" class="blue" opacity="0.45"/>
+<circle cx="600" cy="96.2" r="4" class="blue" opacity="0.45"/>
+<circle cx="612" cy="102.5" r="4" class="blue" opacity="0.45"/>
+<circle cx="624" cy="90.0" r="4" class="blue" opacity="0.45"/>
+<circle cx="636" cy="96.2" r="4" class="blue" opacity="0.45"/>
+<circle cx="648" cy="90.0" r="4" class="blue" opacity="0.45"/>
+<circle cx="660" cy="90.0" r="4" class="blue" opacity="0.45"/>
+<circle cx="672" cy="90.0" r="4" class="blue" opacity="0.45"/>
+<circle cx="684" cy="140.0" r="4" class="blue" opacity="0.45"/>
+<circle cx="696" cy="90.0" r="4" class="blue" opacity="0.45"/>
+<circle cx="708" cy="96.2" r="4" class="blue" opacity="0.45"/>
+<circle cx="720" cy="90.0" r="4" class="blue" opacity="0.45"/>
+<circle cx="732" cy="102.5" r="4" class="blue" opacity="0.45"/>
+<circle cx="744" cy="127.5" r="4" class="blue" opacity="0.45"/>
+<circle cx="756" cy="127.5" r="4" class="blue" opacity="0.45"/>
+<circle cx="768" cy="90.0" r="4" class="blue" opacity="0.45"/>
+<path d="M168 224.4L180 220.0L192 214.4L204 204.4L216 195.0L228 187.5L240 180.0L252 168.1L264 166.2L276 166.9L288 154.4L300 145.0L312 139.4L324 135.6L336 135.0L348 131.9L360 125.6L372 125.0L384 124.4L396 118.8L408 117.5L420 120.6L432 117.5L444 115.6L456 109.4L468 108.8L480 106.9L492 106.2L504 101.2L516 96.9L528 96.2L540 91.9L552 91.9L564 91.9L576 91.9L588 91.9L600 92.5L612 93.1L624 93.1L636 93.1L648 93.1L660 93.1L672 93.1L684 97.5L696 97.5L708 98.1L720 97.5L732 97.5L744 101.2L756 104.4L768 104.4" class="blue-line" fill="none" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+<circle cx="168" cy="224.4" r="6" class="blue page-line" stroke-width="2"/>
+<text x="182" y="248.4" font-size="15" class="ink" text-anchor="start" font-weight="600">0.33</text>
+<text x="182" y="264.4" font-size="12.5" class="soft" text-anchor="start">first ten</text>
+<circle cx="768" cy="104.4" r="6" class="blue page-line" stroke-width="2"/>
+<text x="782" y="106.4" font-size="15" class="ink" text-anchor="start" font-weight="600">0.93</text>
+<text x="782" y="122.4" font-size="12.5" class="soft" text-anchor="start">last ten</text>
+</svg>
